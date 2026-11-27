@@ -2,6 +2,7 @@ package fr.avenirsesr.portfolio.backoffice.institution.application.adapter.contr
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -15,6 +16,7 @@ import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.dto.De
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionAdministratorRepository;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
+import fr.avenirsesr.portfolio.backoffice.shared.domain.port.output.client.AvenirsSecurityClient;
 import fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.seeder.SeederRunner;
 import fr.avenirsesr.portfolio.common.security.accesscontrol.domain.model.enums.EPermission;
 import fr.avenirsesr.portfolio.common.security.infrastructure.adapter.model.HmacAuthenticationToken;
@@ -28,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -38,6 +41,7 @@ public class InstitutionAdministratorControllerIT extends ContainerConfiguration
   private static final String LEARNER_EPPN = "arthur.lambert@university.com";
   private static final String RENNES_UAI = "0350001A";
   private static final String RENNES_IUT_UAI = "0350002B";
+  @MockitoBean private AvenirsSecurityClient avenirsSecurityClient;
 
   @Autowired private MockMvc mockMvc;
   @Autowired private ObjectMapper objectMapper;
@@ -146,17 +150,19 @@ public class InstitutionAdministratorControllerIT extends ContainerConfiguration
     @Test
     void shouldDesignateAndPersistOnTheNominalCase() throws Exception {
       BddLogger.given("a staff user and a primary institution");
+
       UUID userId = userIdOf(STAFF_EPPN);
       UUID rennesId = institutionIdOf(RENNES_UAI);
-
       BddLogger.when("posting the designation as super admin");
       postAsSuperAdmin(path(userId), request(rennesId))
           .andExpect(status().isOk())
           .andExpect(jsonPath("$[*].uai", contains(RENNES_UAI)));
 
-      BddLogger.then("the designation is persisted");
+      BddLogger.then(
+          "the designation is persisted and the admin role is granted on first designation");
       assertThat(institutionAdministratorRepository.existsByUserAndInstitution(userId, rennesId))
           .isTrue();
+      verify(avenirsSecurityClient).grantAdminRole(STAFF_EPPN);
     }
   }
 }

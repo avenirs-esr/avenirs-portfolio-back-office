@@ -26,8 +26,6 @@ import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.o
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.CofolioProfile;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.ExternalUser;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.enums.EExternalSource;
-import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.client.CofolioProfileClient;
-import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.client.SecurityClient;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.repository.ExternalUserRepository;
 import fr.avenirsesr.portfolio.backoffice.group.domain.model.Group;
 import fr.avenirsesr.portfolio.backoffice.group.domain.port.input.GroupService;
@@ -36,6 +34,8 @@ import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.input.InstitutionService;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
 import fr.avenirsesr.portfolio.backoffice.shared.domain.port.input.service.LoggedInExternalUserService;
+import fr.avenirsesr.portfolio.backoffice.shared.domain.port.output.client.AvenirsApiClient;
+import fr.avenirsesr.portfolio.backoffice.shared.domain.port.output.client.AvenirsSecurityClient;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageInfo;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
@@ -71,8 +71,8 @@ class ExternalUserAffiliationServiceImplTest {
   @Mock private InstitutionService institutionService;
   @Mock private GroupService groupService;
   @Mock private LoggedInExternalUserService loggedInExternalUserService;
-  @Mock private SecurityClient securityClient;
-  @Mock private CofolioProfileClient cofolioProfileClient;
+  @Mock private AvenirsSecurityClient avenirsSecurityClient;
+  @Mock private AvenirsApiClient avenirsApiClient;
 
   @InjectMocks private ExternalUserAffiliationServiceImpl service;
 
@@ -696,7 +696,7 @@ class ExternalUserAffiliationServiceImplTest {
         .thenReturn(List.of(staffUser, studentUser, neverConnectedUser));
     when(externalUserAffiliationRepository.findAllByExternalUserIds(anyList()))
         .thenReturn(List.of());
-    when(cofolioProfileClient.findByEppns(anyList()))
+    when(avenirsApiClient.findByEppns(anyList()))
         .thenReturn(
             Map.of(
                 staffUser.getEppn(),
@@ -1115,7 +1115,7 @@ class ExternalUserAffiliationServiceImplTest {
                 ExternalUserAffiliation.create(student, institution, null, EUserCategory.STUDENT)));
     when(institutionService.staffHasAccess(List.of(), List.of(institution.getId())))
         .thenReturn(true);
-    when(securityClient.findRolesByLogin(student.getEppn()))
+    when(avenirsSecurityClient.findRolesByLogin(student.getEppn()))
         .thenReturn(Set.of(ERole.ROLE_STUDENT, ERole.ROLE_STAFF));
 
     BddLogger.when("getting the global authorization of the external user");
@@ -1151,7 +1151,7 @@ class ExternalUserAffiliationServiceImplTest {
     assertThrows(
         UserNotAuthorizedException.class,
         () -> service.getExternalUserGlobalAuthorization(student.getId()));
-    verifyNoInteractions(securityClient);
+    verifyNoInteractions(avenirsSecurityClient);
   }
 
   /** Stubs the affiliation scope of the logged-in staff, as {@code staffHasAccess} reads it. */

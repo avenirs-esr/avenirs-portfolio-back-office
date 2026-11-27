@@ -21,11 +21,11 @@ import com.jayway.jsonpath.JsonPath;
 import fr.avenirsesr.portfolio.backoffice.ContainerConfigurationTest;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.input.ExternalUserAffiliationService;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.CofolioProfile;
-import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.client.CofolioProfileClient;
-import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.client.SecurityClient;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.repository.ExternalUserRepository;
 import fr.avenirsesr.portfolio.backoffice.group.domain.port.output.repository.GroupRepository;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
+import fr.avenirsesr.portfolio.backoffice.shared.domain.port.output.client.AvenirsApiClient;
+import fr.avenirsesr.portfolio.backoffice.shared.domain.port.output.client.AvenirsSecurityClient;
 import fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.seeder.SeederRunner;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.security.accesscontrol.domain.model.enums.EPermission;
@@ -80,8 +80,8 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
 
   @Autowired private ExternalUserAffiliationService externalUserAffiliationService;
 
-  @MockitoBean private CofolioProfileClient cofolioProfileClient;
-  @MockitoBean private SecurityClient securityClient;
+  @MockitoBean private AvenirsApiClient avenirsApiClient;
+  @MockitoBean private AvenirsSecurityClient avenirsSecurityClient;
 
   @BeforeAll
   void setup(@Autowired SeederRunner seederRunner) {
@@ -91,7 +91,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
   /** Nobody logged in to Cofolio unless a test says otherwise. */
   @BeforeEach
   void stubCofolioProfiles() {
-    when(cofolioProfileClient.findByEppns(any())).thenReturn(Map.of());
+    when(avenirsApiClient.findByEppns(any())).thenReturn(Map.of());
   }
 
   private UUID externalUserIdOf(String eppn) {
@@ -626,7 +626,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
       BddLogger.given("a Tessier user who logged in to Cofolio and uploaded a profile picture");
       affiliateStaffToSeededProgram();
       UUID profilePictureId = UUID.randomUUID();
-      when(cofolioProfileClient.findByEppns(any()))
+      when(avenirsApiClient.findByEppns(any()))
           .thenReturn(
               Map.of(
                   SEEDED_STUDENT_EPPN,
@@ -657,7 +657,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
         throws Exception {
       BddLogger.given("a Tessier student who logged in to Cofolio, the others never did");
       affiliateStaffToSeededProgram();
-      when(cofolioProfileClient.findByEppns(any()))
+      when(avenirsApiClient.findByEppns(any()))
           .thenReturn(
               Map.of(
                   SEEDED_STUDENT_EPPN,
@@ -688,7 +688,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
     void thenItShouldReportNoPicture_whenTheUserConnectedWithoutUploadingOne() throws Exception {
       BddLogger.given("a Tessier user who logged in to Cofolio without uploading a picture");
       affiliateStaffToSeededProgram();
-      when(cofolioProfileClient.findByEppns(any()))
+      when(avenirsApiClient.findByEppns(any()))
           .thenReturn(
               Map.of(
                   SEEDED_STUDENT_EPPN,
@@ -807,7 +807,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
       BddLogger.given("a student of Rennes and Bordeaux, seen by a staff of Rennes");
       UUID externalUserId = externalUserIdOf(SEEDED_STUDENT_EPPN);
       UUID profilePictureId = UUID.randomUUID();
-      when(cofolioProfileClient.findByEppns(any()))
+      when(avenirsApiClient.findByEppns(any()))
           .thenReturn(
               Map.of(
                   SEEDED_STUDENT_EPPN,
@@ -968,7 +968,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
     void thenItShouldReturnTheRolesAndTheUniversesOfTheUser() throws Exception {
       BddLogger.given("a student also holding the staff role, seen by a staff of Rennes");
       UUID externalUserId = externalUserIdOf(SEEDED_STUDENT_EPPN);
-      when(securityClient.findRolesByLogin(SEEDED_STUDENT_EPPN))
+      when(avenirsSecurityClient.findRolesByLogin(SEEDED_STUDENT_EPPN))
           .thenReturn(Set.of(ERole.ROLE_STUDENT, ERole.ROLE_STAFF));
 
       BddLogger.when(
@@ -1002,7 +1002,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
           .andExpect(status().isForbidden());
 
       BddLogger.then("it should return 403 without asking the security service");
-      verifyNoInteractions(securityClient);
+      verifyNoInteractions(avenirsSecurityClient);
     }
 
     @Test

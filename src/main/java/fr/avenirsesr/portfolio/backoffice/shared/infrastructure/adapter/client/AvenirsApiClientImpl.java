@@ -1,8 +1,7 @@
-package fr.avenirsesr.portfolio.backoffice.externaluser.infrastructure.adapter.client;
+package fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.client;
 
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.CofolioProfile;
-import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.client.CofolioProfileClient;
-import fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.client.LoggedInUserHeadersForwarder;
+import fr.avenirsesr.portfolio.backoffice.shared.domain.port.output.client.AvenirsApiClient;
 import fr.avenirsesr.portfolio.common.security.accesscontrol.domain.model.enums.EUniverse;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -20,7 +19,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 
 @Slf4j
 @Component
-public class ApiCofolioProfileClient implements CofolioProfileClient {
+public class AvenirsApiClientImpl implements AvenirsApiClient {
 
   private static final ParameterizedTypeReference<List<UserProfileResponse>> PROFILE_LIST =
       new ParameterizedTypeReference<>() {};
@@ -31,8 +30,7 @@ public class ApiCofolioProfileClient implements CofolioProfileClient {
   @Value("${avenirs.api.user-profiles.endpoint}")
   private String userProfilesEndpoint;
 
-  public ApiCofolioProfileClient(
-      WebClient webClient, LoggedInUserHeadersForwarder headersForwarder) {
+  public AvenirsApiClientImpl(WebClient webClient, LoggedInUserHeadersForwarder headersForwarder) {
     this.webClient = webClient;
     this.headersForwarder = headersForwarder;
   }

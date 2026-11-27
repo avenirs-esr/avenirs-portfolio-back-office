@@ -9,8 +9,8 @@ import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.ExternalUserDetail;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.input.ExternalUserAffiliationService;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.CofolioProfile;
-import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.client.CofolioProfileClient;
 import fr.avenirsesr.portfolio.backoffice.group.domain.model.Group;
+import fr.avenirsesr.portfolio.backoffice.shared.domain.port.output.client.AvenirsApiClient;
 import fr.avenirsesr.portfolio.common.data.application.adapter.dto.PageInfoDTO;
 import fr.avenirsesr.portfolio.common.data.application.adapter.response.PagedResponse;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
@@ -44,7 +44,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ExternalUserAffiliationQueryController {
 
   private final ExternalUserAffiliationService externalUserAffiliationService;
-  private final CofolioProfileClient cofolioProfileClient;
+  private final AvenirsApiClient avenirsApiClient;
 
   @PreAuthorize("hasAuthority('external-user:read')")
   @GetMapping("/affiliations")
@@ -76,7 +76,7 @@ public class ExternalUserAffiliationQueryController {
             keyword, categories, institutionIds, groupIds, cofolioUniverses, pageCriteria);
     List<AffiliatedExternalUser> content = affiliatedExternalUsers.content();
     Map<String, CofolioProfile> cofolioProfiles =
-        cofolioProfileClient.findByEppns(
+        avenirsApiClient.findByEppns(
             content.stream().map(user -> user.externalUser().getEppn()).distinct().toList());
     Map<UUID, Integer> usersCountsByGroupId =
         externalUserAffiliationService.countExternalUsersByGroupIdsWithSubGroups(
@@ -114,7 +114,7 @@ public class ExternalUserAffiliationQueryController {
     ExternalUserDetail detail =
         externalUserAffiliationService.getExternalUserDetail(externalUserId, institutionIds);
     CofolioProfile cofolioProfile =
-        cofolioProfileClient
+        avenirsApiClient
             .findByEppns(List.of(detail.externalUser().getEppn()))
             .get(detail.externalUser().getEppn());
 
