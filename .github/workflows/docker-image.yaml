@@ -1,0 +1,20 @@
+name: Docker image
+
+# Construit l'image et la publie sur ghcr.io/avenirs-esr/<repo> (multi-architecture).
+# Sur une pull request, l'image est seulement construite, pas publiée.
+on:
+  push:
+    # TEMPORAIRE : ci/docker-image sert à créer le package sur GHCR avant le merge.
+    # À retirer avant de merger dans develop.
+    branches: [ develop, ci/docker-image ]
+    tags: [ '*' ]
+  pull_request:
+    branches: [ develop ]
+  workflow_dispatch:
+
+jobs:
+  call-docker-image:
+    uses: avenirs-esr/avenirs-workflows/.github/workflows/docker-image-workflow.yaml@main
+    permissions:
+      contents: read
+      packages: write
