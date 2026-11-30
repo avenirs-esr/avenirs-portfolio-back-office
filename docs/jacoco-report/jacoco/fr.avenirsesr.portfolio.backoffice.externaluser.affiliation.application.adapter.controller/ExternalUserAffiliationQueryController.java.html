@@ -9,7 +9,7 @@ import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.ExternalUserDetail;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.input.ExternalUserAffiliationService;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.CofolioProfile;
-import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.client.CofolioProfileClient;
+import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.client.AvenirsApiClient;
 import fr.avenirsesr.portfolio.backoffice.group.domain.model.Group;
 import fr.avenirsesr.portfolio.common.data.application.adapter.dto.PageInfoDTO;
 import fr.avenirsesr.portfolio.common.data.application.adapter.response.PagedResponse;
@@ -44,7 +44,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ExternalUserAffiliationQueryController {
 
   private final ExternalUserAffiliationService externalUserAffiliationService;
-  private final CofolioProfileClient cofolioProfileClient;
+  private final AvenirsApiClient avenirsApiClient;
 
   @PreAuthorize(&quot;hasAuthority('external-user:read')&quot;)
   @GetMapping(&quot;/affiliations&quot;)
@@ -76,7 +76,7 @@ public class ExternalUserAffiliationQueryController {
             keyword, categories, institutionIds, groupIds, cofolioUniverses, pageCriteria);
 <span class="fc" id="L77">    List&lt;AffiliatedExternalUser&gt; content = affiliatedExternalUsers.content();</span>
 <span class="fc" id="L78">    Map&lt;String, CofolioProfile&gt; cofolioProfiles =</span>
-<span class="fc" id="L79">        cofolioProfileClient.findByEppns(</span>
+<span class="fc" id="L79">        avenirsApiClient.findByEppns(</span>
 <span class="fc" id="L80">            content.stream().map(user -&gt; user.externalUser().getEppn()).distinct().toList());</span>
 <span class="fc" id="L81">    Map&lt;UUID, Integer&gt; usersCountsByGroupId =</span>
 <span class="fc" id="L82">        externalUserAffiliationService.countExternalUsersByGroupIdsWithSubGroups(</span>
@@ -114,7 +114,7 @@ public class ExternalUserAffiliationQueryController {
 <span class="fc" id="L114">    ExternalUserDetail detail =</span>
 <span class="fc" id="L115">        externalUserAffiliationService.getExternalUserDetail(externalUserId, institutionIds);</span>
 <span class="fc" id="L116">    CofolioProfile cofolioProfile =</span>
-        cofolioProfileClient
+        avenirsApiClient
 <span class="fc" id="L118">            .findByEppns(List.of(detail.externalUser().getEppn()))</span>
 <span class="fc" id="L119">            .get(detail.externalUser().getEppn());</span>
 

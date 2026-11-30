@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AvenirsAvenirsSecurityClientImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">avenirs-portfolio-back-office</a> &gt; <a href="index.source.html" class="el_package">fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.client</a> &gt; <span class="el_source">AvenirsAvenirsSecurityClientImpl.java</span></div><h1>AvenirsAvenirsSecurityClientImpl.java</h1><pre class="source lang-java linenums">package fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.client;
+
+import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.client.AvenirsSecurityClient;
+import fr.avenirsesr.portfolio.backoffice.institution.domain.exception.InstitutionAdministratorRoleGrantException;
+import fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.model.AccessControlGrantRequest;
+import fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.model.AccessControlGrantResult;
+import fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.model.UserRolesResponse;
+import fr.avenirsesr.portfolio.common.security.accesscontrol.domain.model.enums.ERole;
+import java.util.EnumSet;
+import java.util.Set;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.client.WebClient;
+
+<span class="fc" id="L19">@Slf4j</span>
+@Component
+public class AvenirsAvenirsSecurityClientImpl implements AvenirsSecurityClient {
+
+  private final WebClient webClient;
+
+  @Value(&quot;${avenirs.security.grant.endpoint}&quot;)
+  private String grantEndpoint;
+
+  @Value(&quot;${avenirs.security.roles.endpoint}&quot;)
+  private String rolesEndpoint;
+
+<span class="fc" id="L31">  public AvenirsAvenirsSecurityClientImpl(WebClient webClient) {</span>
+<span class="fc" id="L32">    this.webClient = webClient;</span>
+<span class="fc" id="L33">  }</span>
+
+  @Override
+  public Set&lt;ERole&gt; findRolesByLogin(String login) {
+<span class="nc" id="L37">    log.debug(&quot;Fetching the roles of a login from the security service&quot;);</span>
+
+<span class="nc" id="L39">    UserRolesResponse response =</span>
+        webClient
+<span class="nc" id="L41">            .get()</span>
+<span class="nc" id="L42">            .uri(rolesEndpoint + &quot;?login={login}&quot;, login)</span>
+<span class="nc" id="L43">            .retrieve()</span>
+<span class="nc" id="L44">            .bodyToMono(UserRolesResponse.class)</span>
+<span class="nc" id="L45">            .block();</span>
+
+<span class="nc" id="L47">    Set&lt;ERole&gt; roles = EnumSet.noneOf(ERole.class);</span>
+<span class="nc bnc" id="L48" title="All 4 branches missed.">    if (response == null || response.roles() == null) {</span>
+<span class="nc" id="L49">      return roles;</span>
+    }
+
+<span class="nc" id="L52">    response</span>
+<span class="nc" id="L53">        .roles()</span>
+<span class="nc" id="L54">        .forEach(</span>
+            name -&gt; {
+              try {
+<span class="nc" id="L57">                roles.add(ERole.valueOf(name));</span>
+<span class="nc" id="L58">              } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L59">                log.warn(&quot;Ignoring the unknown role {} reported by the security service&quot;, name);</span>
+<span class="nc" id="L60">              }</span>
+<span class="nc" id="L61">            });</span>
+<span class="nc" id="L62">    return roles;</span>
+  }
+
+  @Override
+  public void grantAdminRole(String login) {
+<span class="fc" id="L67">    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();</span>
+
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">    if (authentication == null</span>
+<span class="fc" id="L70">        || !authentication.getAuthorities().stream()</span>
+<span class="pc bpc" id="L71" title="1 of 2 branches missed.">            .anyMatch(authority -&gt; &quot;ROLE_SUPER_ADMIN&quot;.equals(authority.getAuthority()))) {</span>
+<span class="nc" id="L72">      throw new AccessDeniedException(&quot;Permission insuffisante&quot;);</span>
+    }
+
+<span class="fc" id="L75">    AccessControlGrantResult result =</span>
+        webClient
+<span class="fc" id="L77">            .post()</span>
+<span class="fc" id="L78">            .uri(grantEndpoint)</span>
+<span class="fc" id="L79">            .bodyValue(new AccessControlGrantRequest(login, ERole.ROLE_ADMIN.name()))</span>
+<span class="fc" id="L80">            .retrieve()</span>
+<span class="fc" id="L81">            .bodyToMono(AccessControlGrantResult.class)</span>
+<span class="fc" id="L82">            .block();</span>
+
+<span class="pc bpc" id="L84" title="1 of 4 branches missed.">    if (result == null || !result.granted()) {</span>
+<span class="pc bpc" id="L85" title="1 of 2 branches missed.">      String error = result == null ? &quot;no response from security service&quot; : result.error();</span>
+<span class="fc" id="L86">      log.error(&quot;Security service refused to grant ROLE_ADMIN to {}: {}&quot;, login, error);</span>
+<span class="fc" id="L87">      throw new InstitutionAdministratorRoleGrantException();</span>
+    }
+
+<span class="fc" id="L90">    log.info(&quot;Granted ROLE_ADMIN to {} (assignment {})&quot;, login, result.assignmentId());</span>
+<span class="fc" id="L91">  }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

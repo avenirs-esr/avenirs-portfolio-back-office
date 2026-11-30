@@ -3,8 +3,8 @@
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.input.ExternalUserAffiliationService;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.output.repository.ExternalUserAffiliationRepository;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.service.ExternalUserAffiliationServiceImpl;
-import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.client.CofolioProfileClient;
-import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.client.SecurityClient;
+import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.client.AvenirsApiClient;
+import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.client.AvenirsSecurityClient;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.repository.ExternalUserRepository;
 import fr.avenirsesr.portfolio.backoffice.group.domain.port.input.GroupService;
 import fr.avenirsesr.portfolio.backoffice.group.domain.port.output.repository.GroupRepository;
@@ -25,8 +25,8 @@ public class ExternalUserAffiliationServiceConfig {
   private final InstitutionService institutionService;
   private final GroupService groupService;
   private final LoggedInExternalUserService loggedInExternalUserService;
-  private final SecurityClient securityClient;
-  private final CofolioProfileClient cofolioProfileClient;
+  private final AvenirsSecurityClient avenirsSecurityClient;
+  private final AvenirsApiClient avenirsApiClient;
 
   @Bean
   public ExternalUserAffiliationService externalUserAffiliationService() {
@@ -39,8 +39,8 @@ public class ExternalUserAffiliationServiceConfig {
             institutionService,
             groupService,
             loggedInExternalUserService,
-            securityClient,
-            cofolioProfileClient));
+            avenirsSecurityClient,
+            avenirsApiClient));
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

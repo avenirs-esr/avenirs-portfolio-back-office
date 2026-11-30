@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InstitutionAdministratorServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">avenirs-portfolio-back-office</a> &gt; <a href="index.source.html" class="el_package">fr.avenirsesr.portfolio.backoffice.institution.domain.service</a> &gt; <span class="el_source">InstitutionAdministratorServiceImpl.java</span></div><h1>InstitutionAdministratorServiceImpl.java</h1><pre class="source lang-java linenums">package fr.avenirsesr.portfolio.backoffice.institution.domain.service;
 
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.ExternalUser;
+import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.client.AvenirsSecurityClient;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.repository.ExternalUserRepository;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.exception.ExternalUserNotStaffException;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.exception.InstitutionAdministratorRoleGrantException;
@@ -9,7 +10,6 @@ import fr.avenirsesr.portfolio.backoffice.institution.domain.exception.Instituti
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.InstitutionAdministrator;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.input.InstitutionAdministratorService;
-import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.client.InstitutionAdministratorRoleAssigner;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionAdministratorRepository;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
 import fr.avenirsesr.portfolio.backoffice.shared.domain.port.input.service.LoggedInExternalUserService;
@@ -35,7 +35,7 @@ public class InstitutionAdministratorServiceImpl implements InstitutionAdministr
   private final InstitutionRepository institutionRepository;
   private final ExternalUserRepository externalUserRepository;
   private final LoggedInExternalUserService loggedInExternalUserService;
-  private final InstitutionAdministratorRoleAssigner roleGranter;
+  private final AvenirsSecurityClient avenirsSecurityClient;
 
   @Override
   public List&lt;Institution&gt; designate(UUID userId, List&lt;UUID&gt; institutionIds) {
@@ -65,7 +65,7 @@ public class InstitutionAdministratorServiceImpl implements InstitutionAdministr
 <span class="fc" id="L65">    Set&lt;UUID&gt; assignedInstitutionIds = new HashSet&lt;&gt;(existingInstitutionIds);</span>
 
 <span class="fc bfc" id="L67" title="All 2 branches covered.">    if (firstDesignation) {</span>
-<span class="fc" id="L68">      grantAdminRole(userId);</span>
+<span class="fc" id="L68">      grantAdminRole(user);</span>
     }
 
 <span class="fc" id="L71">    List&lt;Institution&gt; newlyDesignated =</span>
@@ -122,15 +122,15 @@ public class InstitutionAdministratorServiceImpl implements InstitutionAdministr
 <span class="fc" id="L122">    return toDesignate;</span>
   }
 
-  private void grantAdminRole(UUID userId) {
+  private void grantAdminRole(ExternalUser user) {
     try {
-<span class="fc" id="L127">      roleGranter.grantAdminRole(userId);</span>
-<span class="fc" id="L128">      log.info(&quot;Granted the administrator role to user {}&quot;, userId);</span>
+<span class="fc" id="L127">      avenirsSecurityClient.grantAdminRole(user.getEppn());</span>
+<span class="fc" id="L128">      log.info(&quot;Granted the administrator role to user {}&quot;, user.getId());</span>
 <span class="fc" id="L129">    } catch (RuntimeException e) {</span>
 <span class="fc" id="L130">      log.error(</span>
           &quot;Failed to grant the administrator role to user {} removing the designation created in&quot;
               + &quot; this operation&quot;,
-          userId,
+<span class="fc" id="L133">          user.getId(),</span>
           e);
 <span class="fc" id="L135">      throw new InstitutionAdministratorRoleGrantException();</span>
 <span class="fc" id="L136">    }</span>
