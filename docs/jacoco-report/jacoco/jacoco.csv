@@ -69,7 +69,7 @@ avenirs-portfolio-back-office,fr.avenirsesr.portfolio.backoffice.tool.applicatio
 avenirs-portfolio-back-office,fr.avenirsesr.portfolio.backoffice.group.infrastructure.adapter.openapi,SwaggerSchema,15,0,0,0,4,0,1,0,1,0
 avenirs-portfolio-back-office,fr.avenirsesr.portfolio.backoffice.group.infrastructure.adapter.openapi,OpenApiGroupEnumConfiguration,7,5,0,0,1,2,1,2,1,2
 avenirs-portfolio-back-office,fr.avenirsesr.portfolio.common.file.domain.service,FileResourceServiceImpl,92,71,3,1,21,18,6,3,4,3
-avenirs-portfolio-back-office,fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.client,AvenirsAvenirsSecurityClientImpl,58,74,8,6,20,21,8,5,2,4
+avenirs-portfolio-back-office,fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.client,AvenirsSecurityClientImpl,53,61,6,4,19,17,6,4,2,3
 avenirs-portfolio-back-office,fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.client,ApiContextualAuthorizationProvider.ApiPageInfo,15,0,0,0,1,0,1,0,1,0
 avenirs-portfolio-back-office,fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.client,AvenirsApiClientImpl.UserProfileLookupBody,6,0,0,0,1,0,1,0,1,0
 avenirs-portfolio-back-office,fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.client,AvenirsApiClientImpl.UserProfileResponse,18,0,0,0,1,0,1,0,1,0
