@@ -17,8 +17,6 @@ import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.i
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.output.repository.ExternalUserAffiliationRepository;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.CofolioProfile;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.ExternalUser;
-import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.client.CofolioProfileClient;
-import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.client.SecurityClient;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.repository.ExternalUserRepository;
 import fr.avenirsesr.portfolio.backoffice.group.domain.exception.GroupNotFoundException;
 import fr.avenirsesr.portfolio.backoffice.group.domain.model.Group;
@@ -29,6 +27,8 @@ import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.input.InstitutionService;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
 import fr.avenirsesr.portfolio.backoffice.shared.domain.port.input.service.LoggedInExternalUserService;
+import fr.avenirsesr.portfolio.backoffice.shared.domain.port.output.client.AvenirsApiClient;
+import fr.avenirsesr.portfolio.backoffice.shared.domain.port.output.client.AvenirsSecurityClient;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageInfo;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
@@ -66,8 +66,8 @@ public class ExternalUserAffiliationServiceImpl implements ExternalUserAffiliati
   private final InstitutionService institutionService;
   private final GroupService groupService;
   private final LoggedInExternalUserService loggedInExternalUserService;
-  private final SecurityClient securityClient;
-  private final CofolioProfileClient cofolioProfileClient;
+  private final AvenirsSecurityClient avenirsSecurityClient;
+  private final AvenirsApiClient avenirsApiClient;
 
   @Override
   public ExternalUserAffiliation addAffiliation(
@@ -136,7 +136,7 @@ public class ExternalUserAffiliationServiceImpl implements ExternalUserAffiliati
   public ExternalUserGlobalAuthorization getExternalUserGlobalAuthorization(UUID externalUserId) {
     ExternalUser externalUser = getExternalUserDetail(externalUserId, List.of()).externalUser();
 
-    Set<ERole> roles = securityClient.findRolesByLogin(externalUser.getEppn());
+    Set<ERole> roles = avenirsSecurityClient.findRolesByLogin(externalUser.getEppn());
 
     return new ExternalUserGlobalAuthorization(roles, EUniverse.of(roles));
   }
@@ -186,7 +186,7 @@ public class ExternalUserAffiliationServiceImpl implements ExternalUserAffiliati
     List<ExternalUser> affiliated =
         externalUserRepository.findAllAffiliated(keyword, categories, institutionIds, groupIds);
     Map<String, CofolioProfile> profiles =
-        cofolioProfileClient.findByEppns(
+        avenirsApiClient.findByEppns(
             affiliated.stream().map(ExternalUser::getEppn).distinct().toList());
     List<ExternalUser> matching =
         affiliated.stream()

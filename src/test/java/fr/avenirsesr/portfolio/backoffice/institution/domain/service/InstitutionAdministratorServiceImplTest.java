@@ -14,10 +14,10 @@ import fr.avenirsesr.portfolio.backoffice.institution.domain.exception.Instituti
 import fr.avenirsesr.portfolio.backoffice.institution.domain.exception.InstitutionNotPrimaryException;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.InstitutionAdministrator;
-import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.client.InstitutionAdministratorRoleGranter;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionAdministratorRepository;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
 import fr.avenirsesr.portfolio.backoffice.shared.domain.port.input.service.LoggedInExternalUserService;
+import fr.avenirsesr.portfolio.backoffice.shared.domain.port.output.client.AvenirsSecurityClient;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.institution.domain.model.enums.EInstitutionType;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
@@ -41,7 +41,7 @@ public class InstitutionAdministratorServiceImplTest {
   @Mock private InstitutionRepository institutionRepository;
   @Mock private ExternalUserRepository externalUserRepository;
   @Mock private LoggedInExternalUserService loggedInExternalUserService;
-  @Mock private InstitutionAdministratorRoleGranter roleGranter;
+  @Mock private AvenirsSecurityClient roleGranter;
 
   @InjectMocks private InstitutionAdministratorServiceImpl service;
 
@@ -104,7 +104,7 @@ public class InstitutionAdministratorServiceImplTest {
       BddLogger.then("both designations are saved, the role is granted once, all are returned");
       verify(institutionAdministratorRepository, times(2))
           .save(any(InstitutionAdministrator.class));
-      verify(roleGranter).grantAdminRole(userId);
+      verify(roleGranter).grantAdminRole(staffUser().getEppn());
       assertThat(administered).containsExactly(rennes, bordeaux);
     }
 
@@ -222,6 +222,7 @@ public class InstitutionAdministratorServiceImplTest {
     void shouldNotPersistDesignationsWhenTheGrantFails() {
       BddLogger.given("a valid first designation whose role grant will fail");
       UUID userId = UUID.randomUUID();
+      String login = staffUser().getEppn();
       UUID rennesId = UUID.randomUUID();
       UUID bordeauxId = UUID.randomUUID();
       when(externalUserRepository.findById(userId)).thenReturn(Optional.of(staffUser()));
@@ -232,14 +233,14 @@ public class InstitutionAdministratorServiceImplTest {
       when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(staffUser());
       doThrow(new RuntimeException("access-control unavailable"))
           .when(roleGranter)
-          .grantAdminRole(userId);
+          .grantAdminRole(login);
 
       BddLogger.when("designating the user");
       BddLogger.then("the table writes are compensated and the failure is propagated");
       assertThrows(
           InstitutionAdministratorRoleGrantException.class,
           () -> service.designate(userId, List.of(rennesId, bordeauxId)));
-      verify(roleGranter).grantAdminRole(userId);
+      verify(roleGranter).grantAdminRole(login);
       verify(institutionAdministratorRepository, never()).save(any(InstitutionAdministrator.class));
     }
   }

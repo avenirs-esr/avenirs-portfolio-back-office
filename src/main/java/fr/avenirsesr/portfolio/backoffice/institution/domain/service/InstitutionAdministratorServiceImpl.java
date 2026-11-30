@@ -9,10 +9,10 @@ import fr.avenirsesr.portfolio.backoffice.institution.domain.exception.Instituti
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.InstitutionAdministrator;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.input.InstitutionAdministratorService;
-import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.client.InstitutionAdministratorRoleGranter;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionAdministratorRepository;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
 import fr.avenirsesr.portfolio.backoffice.shared.domain.port.input.service.LoggedInExternalUserService;
+import fr.avenirsesr.portfolio.backoffice.shared.domain.port.output.client.AvenirsSecurityClient;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.error.domain.exception.FieldValidationException;
 import fr.avenirsesr.portfolio.common.error.domain.model.enums.EErrorCode;
@@ -35,7 +35,7 @@ public class InstitutionAdministratorServiceImpl implements InstitutionAdministr
   private final InstitutionRepository institutionRepository;
   private final ExternalUserRepository externalUserRepository;
   private final LoggedInExternalUserService loggedInExternalUserService;
-  private final InstitutionAdministratorRoleGranter roleGranter;
+  private final AvenirsSecurityClient avenirsSecurityClient;
 
   @Override
   public List<Institution> designate(UUID userId, List<UUID> institutionIds) {
@@ -65,7 +65,7 @@ public class InstitutionAdministratorServiceImpl implements InstitutionAdministr
     Set<UUID> assignedInstitutionIds = new HashSet<>(existingInstitutionIds);
 
     if (firstDesignation) {
-      grantAdminRole(userId);
+      grantAdminRole(user);
     }
 
     List<Institution> newlyDesignated =
@@ -122,15 +122,15 @@ public class InstitutionAdministratorServiceImpl implements InstitutionAdministr
     return toDesignate;
   }
 
-  private void grantAdminRole(UUID userId) {
+  private void grantAdminRole(ExternalUser user) {
     try {
-      roleGranter.grantAdminRole(userId);
-      log.info("Granted the administrator role to user {}", userId);
+      avenirsSecurityClient.grantAdminRole(user.getEppn());
+      log.info("Granted the administrator role to user {}", user.getId());
     } catch (RuntimeException e) {
       log.error(
           "Failed to grant the administrator role to user {} removing the designation created in"
               + " this operation",
-          userId,
+          user.getId(),
           e);
       throw new InstitutionAdministratorRoleGrantException();
     }

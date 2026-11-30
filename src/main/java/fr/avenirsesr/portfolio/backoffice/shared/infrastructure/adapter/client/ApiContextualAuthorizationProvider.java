@@ -1,8 +1,7 @@
-package fr.avenirsesr.portfolio.backoffice.externaluser.contextualauthorization.infrastructure.adapter.client;
+package fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.client;
 
 import fr.avenirsesr.portfolio.backoffice.externaluser.contextualauthorization.domain.model.ContextualAuthorization;
 import fr.avenirsesr.portfolio.backoffice.externaluser.contextualauthorization.domain.port.output.provider.ContextualAuthorizationProvider;
-import fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.client.LoggedInUserHeadersForwarder;
 import fr.avenirsesr.portfolio.common.authorization.domain.model.enums.EAuthorization;
 import fr.avenirsesr.portfolio.common.authorization.domain.model.enums.EAuthorizationEntityType;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;

@@ -15,9 +15,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import fr.avenirsesr.portfolio.backoffice.ContainerConfigurationTest;
 import fr.avenirsesr.portfolio.backoffice.externaluser.contextualauthorization.domain.model.ContextualAuthorization;
-import fr.avenirsesr.portfolio.backoffice.externaluser.contextualauthorization.infrastructure.adapter.client.ApiContextualAuthorizationProvider;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.repository.ExternalUserRepository;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
+import fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.client.ApiContextualAuthorizationProvider;
 import fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.seeder.SeederRunner;
 import fr.avenirsesr.portfolio.common.authorization.domain.model.enums.EAuthorization;
 import fr.avenirsesr.portfolio.common.authorization.domain.model.enums.EAuthorizationEntityType;
