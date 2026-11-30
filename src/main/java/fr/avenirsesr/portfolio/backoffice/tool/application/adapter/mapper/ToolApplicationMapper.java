@@ -24,7 +24,9 @@ public class ToolApplicationMapper {
                 institution ->
                     new InstitutionReferenceDTO(institution.getId(), institution.getName()))
             .orElse(null),
-        FileDTO.fromDomain(tool.getBanner()));
+        FileDTO.fromDomain(tool.getBanner()),
+        tool.getCreatedAt(),
+        tool.getUpdatedAt());
   }
 
   public static PagedResponse<ToolDTO> toPagedResponse(PagedResult<Tool> tools) {
