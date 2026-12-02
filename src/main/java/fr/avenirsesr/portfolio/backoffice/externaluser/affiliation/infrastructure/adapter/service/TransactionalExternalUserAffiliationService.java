@@ -96,6 +96,12 @@ public class TransactionalExternalUserAffiliationService implements ExternalUser
 
   @Override
   @Transactional(readOnly = true)
+  public List<UUID> staffAccessibleInstitutionIds(ExternalUser externalUser) {
+    return delegate.staffAccessibleInstitutionIds(externalUser);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public List<UUID> staffAccessibleInstitutionIds(String eppn) {
     return delegate.staffAccessibleInstitutionIds(eppn);
   }

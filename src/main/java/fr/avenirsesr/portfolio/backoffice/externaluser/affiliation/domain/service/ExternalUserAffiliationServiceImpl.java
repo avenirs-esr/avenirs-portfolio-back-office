@@ -368,9 +368,7 @@ public class ExternalUserAffiliationServiceImpl implements ExternalUserAffiliati
   }
 
   @Override
-  public List<UUID> staffAccessibleInstitutionIds(String eppn) {
-    ExternalUser externalUser = findExternalUserByEppn(eppn);
-
+  public List<UUID> staffAccessibleInstitutionIds(ExternalUser externalUser) {
     Set<UUID> accessibleIds =
         new LinkedHashSet<>(institutionIdsOf(externalUser.getId(), EUserCategory.STAFF));
     List<UUID> currentLevelIds = List.copyOf(accessibleIds);
@@ -386,8 +384,8 @@ public class ExternalUserAffiliationServiceImpl implements ExternalUserAffiliati
   }
 
   @Override
-  public List<UUID> staffAccessibleInstitutionIds(ExternalUser externalUser) {
-    return staffAccessibleInstitutionIds(externalUser.getEppn());
+  public List<UUID> staffAccessibleInstitutionIds(String eppn) {
+    return staffAccessibleInstitutionIds(findExternalUserByEppn(eppn));
   }
 
   @Override
@@ -477,10 +475,6 @@ public class ExternalUserAffiliationServiceImpl implements ExternalUserAffiliati
     return institutionRepository.findAllByParentIds(parentIds).stream()
         .map(this::toInstitutionItem)
         .toList();
-  }
-
-  private List<Institution> findInstitutionChildren(Collection<UUID> parentIds) {
-    return institutionRepository.findAllByParentIds(parentIds);
   }
 
   private List<ScopeItem> findGroupChildren(Collection<UUID> parentIds) {
