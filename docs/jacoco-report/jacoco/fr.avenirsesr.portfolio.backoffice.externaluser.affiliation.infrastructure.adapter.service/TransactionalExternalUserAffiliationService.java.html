@@ -96,30 +96,36 @@ public class TransactionalExternalUserAffiliationService implements ExternalUser
 
   @Override
   @Transactional(readOnly = true)
+  public List&lt;UUID&gt; staffAccessibleInstitutionIds(ExternalUser externalUser) {
+<span class="nc" id="L100">    return delegate.staffAccessibleInstitutionIds(externalUser);</span>
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public List&lt;UUID&gt; staffAccessibleInstitutionIds(String eppn) {
-<span class="fc" id="L100">    return delegate.staffAccessibleInstitutionIds(eppn);</span>
+<span class="fc" id="L106">    return delegate.staffAccessibleInstitutionIds(eppn);</span>
   }
 
   @Override
   public ExternalUserAffiliationScope studentScope(String eppn) {
-<span class="fc" id="L105">    return delegate.studentScope(eppn);</span>
+<span class="fc" id="L111">    return delegate.studentScope(eppn);</span>
   }
 
   @Override
   public StaffAffiliationScope staffScope() {
-<span class="fc" id="L110">    return delegate.staffScope();</span>
+<span class="fc" id="L116">    return delegate.staffScope();</span>
   }
 
   @Override
   public StaffAffiliationInstitutionsScope staffScopeInstitutions() {
-<span class="fc" id="L115">    return delegate.staffScopeInstitutions();</span>
+<span class="fc" id="L121">    return delegate.staffScopeInstitutions();</span>
   }
 
   @Override
   @Transactional(readOnly = true)
   public PagedResult&lt;ExternalUser&gt; searchStaff(
       String keyword, List&lt;UUID&gt; institutionIds, List&lt;UUID&gt; groupIds, PageCriteria pageCriteria) {
-<span class="fc" id="L122">    return delegate.searchStaff(keyword, institutionIds, groupIds, pageCriteria);</span>
+<span class="fc" id="L128">    return delegate.searchStaff(keyword, institutionIds, groupIds, pageCriteria);</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

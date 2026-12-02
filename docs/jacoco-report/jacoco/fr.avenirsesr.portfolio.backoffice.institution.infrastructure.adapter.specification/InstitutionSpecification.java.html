@@ -17,8 +17,8 @@ import org.springframework.data.jpa.domain.Specification;
 
   public static Specification&lt;InstitutionEntity&gt; withParentIds(Collection&lt;UUID&gt; parentIds) {
 <span class="fc" id="L19">    return (root, query, criteriaBuilder) -&gt;</span>
-<span class="pc bpc" id="L20" title="1 of 4 branches missed.">        parentIds == null || parentIds.isEmpty()</span>
-<span class="fc" id="L21">            ? criteriaBuilder.disjunction()</span>
+<span class="pc bpc" id="L20" title="2 of 4 branches missed.">        parentIds == null || parentIds.isEmpty()</span>
+<span class="nc" id="L21">            ? criteriaBuilder.disjunction()</span>
 <span class="fc" id="L22">            : root.get(&quot;parent&quot;).get(&quot;id&quot;).in(parentIds);</span>
   }
 
