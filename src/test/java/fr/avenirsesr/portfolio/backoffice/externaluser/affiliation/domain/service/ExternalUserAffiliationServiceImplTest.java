@@ -1205,9 +1205,12 @@ class ExternalUserAffiliationServiceImplTest {
     when(externalUserAffiliationRepository.findDistinctInstitutionIds(
             user.getId(), EUserCategory.STAFF))
         .thenReturn(List.of(primary.getId()));
-    when(institutionRepository.findAllById(List.of(primary.getId()))).thenReturn(List.of(primary));
+    when(institutionRepository.findAllById(List.of(primary.getId(), iut.getId(), ufr.getId())))
+        .thenReturn(List.of(primary, iut, ufr));
     when(institutionRepository.findAllByParentIds(List.of(primary.getId())))
         .thenReturn(List.of(iut, ufr));
+    when(institutionRepository.findAllByParentIds(List.of(iut.getId(), ufr.getId())))
+        .thenReturn(List.of());
 
     BddLogger.when("resolving the staff institutions scope");
     var scope = service.staffScopeInstitutions();
@@ -1265,7 +1268,6 @@ class ExternalUserAffiliationServiceImplTest {
             user.getId(), EUserCategory.STAFF))
         .thenReturn(List.of());
     when(institutionRepository.findAllById(List.of())).thenReturn(List.of());
-    when(institutionRepository.findAllByParentIds(List.of())).thenReturn(List.of());
 
     BddLogger.when("resolving the staff institutions scope");
     var scope = service.staffScopeInstitutions();
@@ -1273,7 +1275,7 @@ class ExternalUserAffiliationServiceImplTest {
     BddLogger.then("it should return empty PRIMARY and SECONDARY lists");
     assertTrue(scope.primary().isEmpty());
     assertTrue(scope.secondary().isEmpty());
-    verify(institutionRepository).findAllByParentIds(List.of());
+    verify(institutionRepository, never()).findAllByParentIds(anyCollection());
   }
 
   /** Stubs the affiliation scope of the logged-in staff, as {@code staffHasAccess} reads it. */

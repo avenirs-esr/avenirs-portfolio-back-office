@@ -1,4 +1,4 @@
-package fr.avenirsesr.portfolio.backoffice.externaluser.application.adapter.mapper;
+package fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.mapper;
 
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.dto.ScopeInstitutionDTO;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.dto.StaffScopeInstitutionsDTO;
@@ -11,15 +11,13 @@ public class StaffScopeMapper {
 
   public static StaffScopeInstitutionsDTO toStaffScopeInstitutionsDTO(
       List<AffiliationScopeInstitution> primary, List<AffiliationScopeInstitution> secondary) {
-    List<ScopeInstitutionDTO> primaryInstitutions =
-        primary.stream()
-            .map(institution -> new ScopeInstitutionDTO(institution.id(), institution.title()))
-            .toList();
-    List<ScopeInstitutionDTO> secondaryInstitutions =
-        secondary.stream()
-            .map(institution -> new ScopeInstitutionDTO(institution.id(), institution.title()))
-            .toList();
 
-    return new StaffScopeInstitutionsDTO(primaryInstitutions, secondaryInstitutions);
+    return new StaffScopeInstitutionsDTO(toDTOs(primary), toDTOs(secondary));
+  }
+
+  private static List<ScopeInstitutionDTO> toDTOs(List<AffiliationScopeInstitution> institutions) {
+    return institutions.stream()
+        .map(institution -> new ScopeInstitutionDTO(institution.id(), institution.title()))
+        .toList();
   }
 }

@@ -1,4 +1,4 @@
-package fr.avenirsesr.portfolio.backoffice.externaluser.application.adapter.mapper;
+package fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.mapper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
