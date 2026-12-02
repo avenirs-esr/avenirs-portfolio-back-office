@@ -3,6 +3,7 @@ package fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.servi
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.exception.ExternalUserAffiliationCategoryNotAllowedException;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.exception.ExternalUserAffiliationNotFoundException;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.AffiliatedExternalUser;
+import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.AffiliationScopeInstitution;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.AffiliationScopeNode;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.EAffiliationScopeNodeType;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.ExternalUserAffiliation;
@@ -12,6 +13,7 @@ import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.ExternalUserAffiliationScope;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.ExternalUserDetail;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.ExternalUserGlobalAuthorization;
+import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.StaffAffiliationInstitutionsScope;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.StaffAffiliationScope;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.input.ExternalUserAffiliationService;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.output.repository.ExternalUserAffiliationRepository;
@@ -34,6 +36,7 @@ import fr.avenirsesr.portfolio.common.data.domain.model.PageInfo;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.error.domain.exception.BusinessException;
+import fr.avenirsesr.portfolio.common.institution.domain.model.enums.EInstitutionType;
 import fr.avenirsesr.portfolio.common.security.accesscontrol.domain.model.enums.ERole;
 import fr.avenirsesr.portfolio.common.security.accesscontrol.domain.model.enums.EUniverse;
 import fr.avenirsesr.portfolio.common.security.domain.exception.UserNotAuthorizedException;
@@ -406,12 +409,37 @@ public class ExternalUserAffiliationServiceImpl implements ExternalUserAffiliati
     return new StaffAffiliationScope(
         institutionRepository.findAllById(affiliatedInstitutionIds).stream()
             .map(this::toInstitutionItem)
-            .map(root -> toScopeTree(root, this::findInstitutionChildren))
+            .map(root -> toScopeTree(root, this::findScopeInstitutionChildren))
             .toList(),
         groupRepository.findAllById(affiliatedGroupIds).stream()
             .map(this::toGroupItem)
             .map(root -> toScopeTree(root, this::findGroupChildren))
             .toList());
+  }
+
+  @Override
+  public StaffAffiliationInstitutionsScope staffScopeInstitutions() {
+    ExternalUser externalUser = loggedInExternalUserService.getLoggedInExternalUser();
+
+    List<UUID> affiliatedInstitutionIds =
+        institutionIdsOf(externalUser.getId(), EUserCategory.STAFF);
+
+    List<Institution> institutions =
+        new ArrayList<>(institutionRepository.findAllById(affiliatedInstitutionIds));
+    institutions.addAll(findInstitutionChildren(affiliatedInstitutionIds));
+
+    List<Institution> primaryInstitutions =
+        institutions.stream()
+            .filter(institution -> institution.getType() == EInstitutionType.PRIMARY)
+            .toList();
+    List<Institution> secondaryInstitutions =
+        institutions.stream()
+            .filter(institution -> institution.getType() == EInstitutionType.SECONDARY)
+            .toList();
+
+    return new StaffAffiliationInstitutionsScope(
+        primaryInstitutions.stream().map(this::toScopeInstitutionItem).toList(),
+        secondaryInstitutions.stream().map(this::toScopeInstitutionItem).toList());
   }
 
   @Override
@@ -434,6 +462,10 @@ public class ExternalUserAffiliationServiceImpl implements ExternalUserAffiliati
         institution.getParent().map(Institution::getId).orElse(null));
   }
 
+  private AffiliationScopeInstitution toScopeInstitutionItem(Institution institution) {
+    return new AffiliationScopeInstitution(institution.getId(), institution.getName());
+  }
+
   private ScopeItem toGroupItem(Group group) {
     return new ScopeItem(
         group.getId(),
@@ -442,10 +474,14 @@ public class ExternalUserAffiliationServiceImpl implements ExternalUserAffiliati
         group.getParent().map(Group::getId).orElse(null));
   }
 
-  private List<ScopeItem> findInstitutionChildren(Collection<UUID> parentIds) {
+  private List<ScopeItem> findScopeInstitutionChildren(Collection<UUID> parentIds) {
     return institutionRepository.findAllByParentIds(parentIds).stream()
         .map(this::toInstitutionItem)
         .toList();
+  }
+
+  private List<Institution> findInstitutionChildren(Collection<UUID> parentIds) {
+    return institutionRepository.findAllByParentIds(parentIds);
   }
 
   private List<ScopeItem> findGroupChildren(Collection<UUID> parentIds) {

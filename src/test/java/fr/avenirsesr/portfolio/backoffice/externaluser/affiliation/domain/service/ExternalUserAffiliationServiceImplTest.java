@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.exception.ExternalUserAffiliationCategoryNotAllowedException;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.AffiliatedExternalUser;
+import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.AffiliationScopeInstitution;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.AffiliationScopeNode;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.EAffiliationScopeNodeType;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.ExternalUserAffiliation;
@@ -1152,6 +1153,127 @@ class ExternalUserAffiliationServiceImplTest {
         UserNotAuthorizedException.class,
         () -> service.getExternalUserGlobalAuthorization(student.getId()));
     verifyNoInteractions(avenirsSecurityClient);
+  }
+
+  @Test
+  void shouldReturnPrimaryAndSecondaryInstitutions_whenResolvingStaffScopeInstitutions() {
+    BddLogger.given("a STAFF affiliated to a PRIMARY institution and a SECONDARY institution");
+
+    ExternalUser user = externalUser(EUserCategory.STAFF);
+
+    Institution primary =
+        institution(UUID.randomUUID(), "Université de Rennes", EInstitutionType.PRIMARY, null);
+    Institution secondary =
+        institution(UUID.randomUUID(), "IUT de Rennes", EInstitutionType.SECONDARY, primary);
+
+    when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(user);
+    when(externalUserAffiliationRepository.findDistinctInstitutionIds(
+            user.getId(), EUserCategory.STAFF))
+        .thenReturn(List.of(primary.getId(), secondary.getId()));
+    when(institutionRepository.findAllById(List.of(primary.getId(), secondary.getId())))
+        .thenReturn(List.of(primary, secondary));
+    when(institutionRepository.findAllByParentIds(List.of(primary.getId(), secondary.getId())))
+        .thenReturn(List.of());
+
+    BddLogger.when("resolving the staff institutions scope");
+    var scope = service.staffScopeInstitutions();
+
+    BddLogger.then("it should separate PRIMARY and SECONDARY institutions");
+    assertEquals(
+        List.of(primary.getId()),
+        scope.primary().stream().map(AffiliationScopeInstitution::id).toList());
+    assertEquals(
+        List.of(secondary.getId()),
+        scope.secondary().stream().map(AffiliationScopeInstitution::id).toList());
+  }
+
+  @Test
+  void shouldIncludeSecondaryInstitutions_whenStaffIsAffiliatedToPrimaryInstitution() {
+    BddLogger.given(
+        "a STAFF affiliated to a PRIMARY institution having several SECONDARY institutions");
+
+    ExternalUser user = externalUser(EUserCategory.STAFF);
+
+    Institution primary =
+        institution(UUID.randomUUID(), "Université de Rennes", EInstitutionType.PRIMARY, null);
+    Institution iut =
+        institution(UUID.randomUUID(), "IUT de Rennes", EInstitutionType.SECONDARY, primary);
+    Institution ufr =
+        institution(UUID.randomUUID(), "UFR Sciences", EInstitutionType.SECONDARY, primary);
+
+    when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(user);
+    when(externalUserAffiliationRepository.findDistinctInstitutionIds(
+            user.getId(), EUserCategory.STAFF))
+        .thenReturn(List.of(primary.getId()));
+    when(institutionRepository.findAllById(List.of(primary.getId()))).thenReturn(List.of(primary));
+    when(institutionRepository.findAllByParentIds(List.of(primary.getId())))
+        .thenReturn(List.of(iut, ufr));
+
+    BddLogger.when("resolving the staff institutions scope");
+    var scope = service.staffScopeInstitutions();
+
+    BddLogger.then("it should include the PRIMARY institution and all its SECONDARY children");
+    assertEquals(
+        List.of(new AffiliationScopeInstitution(primary.getId(), primary.getName())),
+        scope.primary());
+    assertEquals(
+        List.of(
+            new AffiliationScopeInstitution(iut.getId(), iut.getName()),
+            new AffiliationScopeInstitution(ufr.getId(), ufr.getName())),
+        scope.secondary());
+  }
+
+  @Test
+  void shouldNotIncludeParentInstitution_whenStaffIsAffiliatedOnlyToSecondaryInstitution() {
+    BddLogger.given("a STAFF affiliated directly to a SECONDARY institution");
+
+    ExternalUser user = externalUser(EUserCategory.STAFF);
+
+    Institution primary =
+        institution(UUID.randomUUID(), "Université de Rennes", EInstitutionType.PRIMARY, null);
+    Institution secondary =
+        institution(UUID.randomUUID(), "IUT de Rennes", EInstitutionType.SECONDARY, primary);
+
+    when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(user);
+    when(externalUserAffiliationRepository.findDistinctInstitutionIds(
+            user.getId(), EUserCategory.STAFF))
+        .thenReturn(List.of(secondary.getId()));
+    when(institutionRepository.findAllById(List.of(secondary.getId())))
+        .thenReturn(List.of(secondary));
+    when(institutionRepository.findAllByParentIds(List.of(secondary.getId())))
+        .thenReturn(List.of());
+
+    BddLogger.when("resolving the staff institutions scope");
+    var scope = service.staffScopeInstitutions();
+
+    BddLogger.then("it should expose only the affiliated SECONDARY institution");
+    assertTrue(scope.primary().isEmpty());
+    assertEquals(
+        List.of(new AffiliationScopeInstitution(secondary.getId(), secondary.getName())),
+        scope.secondary());
+    verify(institutionRepository, never()).findAllById(List.of(primary.getId()));
+  }
+
+  @Test
+  void shouldReturnEmptyInstitutions_whenStaffHasNoInstitutionAffiliation() {
+    BddLogger.given("a STAFF external user without any institution affiliation");
+
+    ExternalUser user = externalUser(EUserCategory.STAFF);
+
+    when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(user);
+    when(externalUserAffiliationRepository.findDistinctInstitutionIds(
+            user.getId(), EUserCategory.STAFF))
+        .thenReturn(List.of());
+    when(institutionRepository.findAllById(List.of())).thenReturn(List.of());
+    when(institutionRepository.findAllByParentIds(List.of())).thenReturn(List.of());
+
+    BddLogger.when("resolving the staff institutions scope");
+    var scope = service.staffScopeInstitutions();
+
+    BddLogger.then("it should return empty PRIMARY and SECONDARY lists");
+    assertTrue(scope.primary().isEmpty());
+    assertTrue(scope.secondary().isEmpty());
+    verify(institutionRepository).findAllByParentIds(List.of());
   }
 
   /** Stubs the affiliation scope of the logged-in staff, as {@code staffHasAccess} reads it. */

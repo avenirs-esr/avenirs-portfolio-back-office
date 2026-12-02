@@ -173,6 +173,97 @@ class AccessControllerIT extends ContainerConfigurationTest {
   }
 
   @Nested
+  class WhenGettingStaffScopeInstitutions {
+
+    @Nested
+    class AndStaffIsAffiliatedToAnInstitutionWithAChild {
+
+      private UUID institutionId;
+      private UUID childInstitutionId;
+      private ResultActions response;
+
+      @BeforeEach
+      void setupWhen() throws Exception {
+        BddLogger.given(
+            "a STAFF external user affiliated to a primary institution having a secondary child");
+        institutionId = institutionRepository.findByUai("0350001A").orElseThrow().getId();
+        childInstitutionId = institutionRepository.findByUai("0350002B").orElseThrow().getId();
+
+        BddLogger.when("calling GET /back-office/access/staff/scope/institutions as that user");
+        response =
+            mockMvc.perform(
+                asStaffUser(get(BASE_PATH + "/staff/scope/institutions"), STAFF_EPPN)
+                    .accept(MediaType.APPLICATION_JSON));
+      }
+
+      @Test
+      void thenItShouldReturnPrimaryAndSecondaryInstitutions() throws Exception {
+        BddLogger.then(
+            "it should return the affiliated institution as primary and its child as secondary");
+
+        response
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.primary", hasSize(1)))
+            .andExpect(jsonPath("$.primary[0].id", is(institutionId.toString())))
+            .andExpect(jsonPath("$.primary[0].title", is("Université de Rennes")))
+            .andExpect(jsonPath("$.secondary", hasSize(1)))
+            .andExpect(jsonPath("$.secondary[0].id", is(childInstitutionId.toString())))
+            .andExpect(jsonPath("$.secondary[0].title", is("Université de Rennes - IUT")));
+      }
+    }
+
+    @Nested
+    class AndStaffHasNoInstitutionAffiliation {
+
+      private ResultActions response;
+
+      @BeforeEach
+      void setupWhen() throws Exception {
+        BddLogger.given("a STAFF external user without an institution affiliation");
+
+        BddLogger.when("calling GET /back-office/access/staff/scope/institutions as that user");
+        response =
+            mockMvc.perform(
+                asStaffUser(get(BASE_PATH + "/staff/scope/institutions"), STUDENT_ONLY_EPPN)
+                    .accept(MediaType.APPLICATION_JSON));
+      }
+
+      @Test
+      void thenItShouldReturnEmptyInstitutionLists() throws Exception {
+        BddLogger.then("it should return empty primary and secondary institution lists");
+
+        response
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.primary", hasSize(0)))
+            .andExpect(jsonPath("$.secondary", hasSize(0)));
+      }
+    }
+
+    @Nested
+    class AndNoAuthenticationIsProvided {
+
+      private ResultActions response;
+
+      @BeforeEach
+      void setupWhen() throws Exception {
+        BddLogger.given("a request with neither an api key nor a signed user context");
+
+        BddLogger.when("calling GET /back-office/access/staff/scope/institutions");
+        response =
+            mockMvc.perform(
+                get(BASE_PATH + "/staff/scope/institutions").accept(MediaType.APPLICATION_JSON));
+      }
+
+      @Test
+      void thenItShouldReturnUnauthorized() throws Exception {
+        BddLogger.then("it should return 401");
+
+        response.andExpect(status().isUnauthorized());
+      }
+    }
+  }
+
+  @Nested
   class WhenSearchingStaff {
 
     @Nested

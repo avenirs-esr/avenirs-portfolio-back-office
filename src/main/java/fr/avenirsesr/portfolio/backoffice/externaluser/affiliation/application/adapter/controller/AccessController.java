@@ -1,11 +1,14 @@
 package fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.controller;
 
+import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.dto.ScopeInstitutionDTO;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.dto.ScopeNodeResponse;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.dto.StaffAccessCheckRequest;
+import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.dto.StaffScopeInstitutionsDTO;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.dto.StaffScopeResponse;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.dto.StaffSearchItemResponse;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.dto.StudentScopeResponse;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.mapper.ExternalUserAffiliationApplicationMapper;
+import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.AffiliationScopeInstitution;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.AffiliationScopeNode;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.input.ExternalUserAffiliationService;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.ExternalUser;
@@ -68,6 +71,15 @@ public class AccessController {
         new StaffScopeResponse(toResponse(scope.institutions()), toResponse(scope.groups())));
   }
 
+  @GetMapping("/staff/scope/institutions")
+  public ResponseEntity<StaffScopeInstitutionsDTO> staffScopeInstitutions() {
+    log.debug("Resolving staff scope for the logged-in user");
+
+    var scope = externalUserAffiliationService.staffScopeInstitutions();
+
+    return ResponseEntity.ok(toStaffScopeInstitutionsDTO(scope.primary(), scope.secondary()));
+  }
+
   @GetMapping("/staff/search")
   public ResponseEntity<PagedResponse<StaffSearchItemResponse>> searchStaff(
       @RequestParam(required = false) String keyword,
@@ -105,5 +117,19 @@ public class AccessController {
                 new ScopeNodeResponse(
                     node.id(), node.title(), node.type(), toResponse(node.children())))
         .toList();
+  }
+
+  private static StaffScopeInstitutionsDTO toStaffScopeInstitutionsDTO(
+      List<AffiliationScopeInstitution> primary, List<AffiliationScopeInstitution> secondary) {
+    List<ScopeInstitutionDTO> primaryInstitutions =
+        primary.stream()
+            .map(institution -> new ScopeInstitutionDTO(institution.id(), institution.title()))
+            .toList();
+    List<ScopeInstitutionDTO> secondaryInstitutions =
+        secondary.stream()
+            .map(institution -> new ScopeInstitutionDTO(institution.id(), institution.title()))
+            .toList();
+
+    return new StaffScopeInstitutionsDTO(primaryInstitutions, secondaryInstitutions);
   }
 }
