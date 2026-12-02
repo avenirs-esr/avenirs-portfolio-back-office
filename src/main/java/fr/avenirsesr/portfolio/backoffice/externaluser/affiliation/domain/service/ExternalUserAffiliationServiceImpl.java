@@ -386,6 +386,11 @@ public class ExternalUserAffiliationServiceImpl implements ExternalUserAffiliati
   }
 
   @Override
+  public List<UUID> staffAccessibleInstitutionIds(ExternalUser externalUser) {
+    return staffAccessibleInstitutionIds(externalUser.getEppn());
+  }
+
+  @Override
   public ExternalUserAffiliationScope studentScope(String eppn) {
     ExternalUser externalUser = findExternalUserByEppn(eppn);
 
@@ -419,27 +424,21 @@ public class ExternalUserAffiliationServiceImpl implements ExternalUserAffiliati
 
   @Override
   public StaffAffiliationInstitutionsScope staffScopeInstitutions() {
-    ExternalUser externalUser = loggedInExternalUserService.getLoggedInExternalUser();
-
-    List<UUID> affiliatedInstitutionIds =
-        institutionIdsOf(externalUser.getId(), EUserCategory.STAFF);
 
     List<Institution> institutions =
-        new ArrayList<>(institutionRepository.findAllById(affiliatedInstitutionIds));
-    institutions.addAll(findInstitutionChildren(affiliatedInstitutionIds));
+        institutionRepository.findAllById(
+            staffAccessibleInstitutionIds(loggedInExternalUserService.getLoggedInExternalUser()));
 
-    List<Institution> primaryInstitutions =
+    Map<EInstitutionType, List<AffiliationScopeInstitution>> institutionsByType =
         institutions.stream()
-            .filter(institution -> institution.getType() == EInstitutionType.PRIMARY)
-            .toList();
-    List<Institution> secondaryInstitutions =
-        institutions.stream()
-            .filter(institution -> institution.getType() == EInstitutionType.SECONDARY)
-            .toList();
+            .collect(
+                Collectors.groupingBy(
+                    Institution::getType,
+                    Collectors.mapping(this::toScopeInstitutionItem, Collectors.toList())));
 
     return new StaffAffiliationInstitutionsScope(
-        primaryInstitutions.stream().map(this::toScopeInstitutionItem).toList(),
-        secondaryInstitutions.stream().map(this::toScopeInstitutionItem).toList());
+        institutionsByType.getOrDefault(EInstitutionType.PRIMARY, List.of()),
+        institutionsByType.getOrDefault(EInstitutionType.SECONDARY, List.of()));
   }
 
   @Override

@@ -55,6 +55,8 @@ public interface ExternalUserAffiliationService {
 
   List<UUID> staffAccessibleInstitutionIds(String eppn);
 
+  List<UUID> staffAccessibleInstitutionIds(ExternalUser externalUser);
+
   ExternalUserAffiliationScope studentScope(String eppn);
 
   StaffAffiliationScope staffScope();
