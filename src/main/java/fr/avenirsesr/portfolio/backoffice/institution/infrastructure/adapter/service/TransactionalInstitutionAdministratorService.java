@@ -18,4 +18,16 @@ public class TransactionalInstitutionAdministratorService
   public List<Institution> designate(UUID userId, List<UUID> institutionIds) {
     return delegate.designate(userId, institutionIds);
   }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<UUID> administeredInstitutionIds() {
+    return delegate.administeredInstitutionIds();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public void requireAdministered(List<UUID> institutionIds) {
+    delegate.requireAdministered(institutionIds);
+  }
 }

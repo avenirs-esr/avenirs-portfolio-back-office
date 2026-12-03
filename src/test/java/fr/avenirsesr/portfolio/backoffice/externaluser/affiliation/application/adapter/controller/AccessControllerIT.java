@@ -7,7 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import fr.avenirsesr.portfolio.backoffice.ContainerConfigurationTest;
-import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.input.ExternalUserAffiliationService;
+import fr.avenirsesr.portfolio.backoffice.common.InstitutionAdministratorTestHelper;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.repository.ExternalUserRepository;
 import fr.avenirsesr.portfolio.backoffice.group.domain.port.output.repository.GroupRepository;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
@@ -40,7 +40,7 @@ class AccessControllerIT extends ContainerConfigurationTest {
   @Autowired private ExternalUserRepository externalUserRepository;
   @Autowired private InstitutionRepository institutionRepository;
   @Autowired private GroupRepository groupRepository;
-  @Autowired private ExternalUserAffiliationService externalUserAffiliationService;
+  @Autowired private InstitutionAdministratorTestHelper administratorHelper;
 
   @BeforeAll
   void setup(@Autowired SeederRunner seederRunner) {
@@ -117,7 +117,7 @@ class AccessControllerIT extends ContainerConfigurationTest {
         programId = groupRepository.findByIdSISco("10000001").orElseThrow().getId();
         programOptionId = groupRepository.findByIdSISco("10000002").orElseThrow().getId();
         studentGroupId = groupRepository.findByIdSISco("10000003").orElseThrow().getId();
-        externalUserAffiliationService.addAffiliation(
+        administratorHelper.addAffiliation(
             externalUserId, institutionId, programId, EUserCategory.STAFF);
 
         BddLogger.when("calling GET /back-office/access/staff/scope as that user");

@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import fr.avenirsesr.portfolio.backoffice.ContainerConfigurationTest;
+import fr.avenirsesr.portfolio.backoffice.common.InstitutionAdministratorTestHelper;
 import fr.avenirsesr.portfolio.backoffice.externaluser.contextualauthorization.domain.model.ContextualAuthorization;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.repository.ExternalUserRepository;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
@@ -53,6 +54,7 @@ class ExternalUserContextualAuthorizationQueryControllerIT extends ContainerConf
   @Autowired private MockMvc mockMvc;
   @Autowired private ExternalUserRepository externalUserRepository;
   @Autowired private InstitutionRepository institutionRepository;
+  @Autowired private InstitutionAdministratorTestHelper administratorHelper;
 
   @MockitoBean private ApiContextualAuthorizationProvider provider;
 
@@ -94,6 +96,7 @@ class ExternalUserContextualAuthorizationQueryControllerIT extends ContainerConf
         throws Exception {
       BddLogger.given("a student of Rennes holding authorizations on activities");
       UUID externalUserId = externalUserIdOf(SEEDED_STUDENT_EPPN);
+      administratorHelper.administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       when(provider.availableTypes(eq(SEEDED_STUDENT_EPPN), any()))
           .thenReturn(Set.of(EAuthorizationEntityType.ACTIVITY));
 
@@ -182,6 +185,7 @@ class ExternalUserContextualAuthorizationQueryControllerIT extends ContainerConf
       BddLogger.given("a student of Rennes holding authorizations on an activity");
       UUID externalUserId = externalUserIdOf(SEEDED_STUDENT_EPPN);
       UUID activityId = UUID.randomUUID();
+      administratorHelper.administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       when(provider.findPage(
               eq(EAuthorizationEntityType.ACTIVITY),
               eq(SEEDED_STUDENT_EPPN),
@@ -226,7 +230,7 @@ class ExternalUserContextualAuthorizationQueryControllerIT extends ContainerConf
     void thenItShouldReturnBadRequest_whenTheEntityTypeIsUnknown() throws Exception {
       BddLogger.given("a type that cannot be consulted");
       UUID externalUserId = externalUserIdOf(SEEDED_STUDENT_EPPN);
-
+      administratorHelper.administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       BddLogger.when(
           "calling GET /back-office/external-users/{externalUserId}/contextual-authorizations");
       mockMvc
