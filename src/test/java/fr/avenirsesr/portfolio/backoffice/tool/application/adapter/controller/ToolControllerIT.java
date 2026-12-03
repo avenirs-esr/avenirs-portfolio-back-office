@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import fr.avenirsesr.portfolio.backoffice.ContainerConfigurationTest;
+import fr.avenirsesr.portfolio.backoffice.common.InstitutionAdministratorTestHelper;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.input.ExternalUserAffiliationService;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.ExternalUser;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.repository.ExternalUserRepository;
@@ -49,6 +50,7 @@ class ToolControllerIT extends ContainerConfigurationTest {
   @Autowired private InstitutionRepository institutionRepository;
   @Autowired private ExternalUserRepository externalUserRepository;
   @Autowired private ExternalUserAffiliationService externalUserAffiliationService;
+  @Autowired private InstitutionAdministratorTestHelper administratorTestHelper;
 
   @BeforeAll
   void setup(@Autowired SeederRunner seederRunner) {
@@ -66,7 +68,7 @@ class ToolControllerIT extends ContainerConfigurationTest {
 
   private void affiliateAsStudent(String eppn, String institutionUai) {
     ExternalUser learner = externalUserRepository.findByEppn(eppn).orElseThrow();
-    externalUserAffiliationService.addAffiliation(
+    administratorTestHelper.addAffiliation(
         learner.getId(), institution(institutionUai).getId(), null, EUserCategory.STUDENT);
   }
 

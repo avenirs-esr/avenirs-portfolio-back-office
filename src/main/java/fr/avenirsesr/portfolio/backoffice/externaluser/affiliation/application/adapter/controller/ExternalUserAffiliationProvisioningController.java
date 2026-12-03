@@ -119,7 +119,7 @@ public class ExternalUserAffiliationProvisioningController {
         request.groupId());
 
     ExternalUserAffiliation affiliation =
-        externalUserAffiliationService.addAffiliation(
+        externalUserAffiliationService.addAffiliationFromProvisioning(
             externalUserId, request.institutionId(), request.groupId(), request.category());
 
     return ResponseEntity.status(HttpStatus.CREATED)
@@ -136,10 +136,9 @@ public class ExternalUserAffiliationProvisioningController {
     if (rejection != null) {
       return ResponseEntity.status(rejection).build();
     }
-
     log.debug("Removing affiliation: {} for external user: {}", affiliationId, externalUserId);
 
-    externalUserAffiliationService.removeAffiliation(externalUserId, affiliationId);
+    externalUserAffiliationService.removeAffiliationForProvisioning(externalUserId, affiliationId);
 
     return ResponseEntity.noContent().build();
   }

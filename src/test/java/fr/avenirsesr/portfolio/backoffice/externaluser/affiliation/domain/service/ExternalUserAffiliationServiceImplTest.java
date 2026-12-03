@@ -8,10 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.exception.ExternalUserAffiliationCategoryNotAllowedException;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.AffiliatedExternalUser;
@@ -32,6 +29,7 @@ import fr.avenirsesr.portfolio.backoffice.group.domain.model.Group;
 import fr.avenirsesr.portfolio.backoffice.group.domain.port.input.GroupService;
 import fr.avenirsesr.portfolio.backoffice.group.domain.port.output.repository.GroupRepository;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
+import fr.avenirsesr.portfolio.backoffice.institution.domain.port.input.InstitutionAdministratorService;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.input.InstitutionService;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
 import fr.avenirsesr.portfolio.backoffice.shared.domain.port.input.service.LoggedInExternalUserService;
@@ -49,13 +47,7 @@ import fr.avenirsesr.portfolio.common.security.domain.exception.UserNotAuthorize
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import fr.avenirsesr.portfolio.common.user.domain.exceptions.ExternalUserNotFoundException;
 import fr.avenirsesr.portfolio.common.user.domain.model.enums.EUserStatus;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -74,6 +66,7 @@ class ExternalUserAffiliationServiceImplTest {
   @Mock private LoggedInExternalUserService loggedInExternalUserService;
   @Mock private AvenirsSecurityClient avenirsSecurityClient;
   @Mock private AvenirsApiClient avenirsApiClient;
+  @Mock private InstitutionAdministratorService institutionAdministratorService;
 
   @InjectMocks private ExternalUserAffiliationServiceImpl service;
 
@@ -448,6 +441,11 @@ class ExternalUserAffiliationServiceImplTest {
 
   private static Group group(UUID id, String name, EGroupType type, Group parent) {
     return Group.create(id, name, name, null, null, null, null, type, parent);
+  }
+
+  private static Group groupWithInstitution(UUID id, UUID institutionId) {
+    return Group.create(
+        id, "group", null, institution(institutionId), null, null, null, EGroupType.PROGRAM, null);
   }
 
   private StaffAffiliationScope resolveGroupScope(Group root, Group... descendants) {
@@ -871,6 +869,7 @@ class ExternalUserAffiliationServiceImplTest {
   void shouldDefaultToTheStaffScope_whenInstitutionAndGroupFiltersAreEmpty() {
     BddLogger.given("a search with empty institution and group filters");
     UUID institutionId = UUID.randomUUID();
+
     PageCriteria pageCriteria = new PageCriteria(0, 8);
     loggedInStaffAffiliatedToInstitutions(List.of(institutionId));
     when(externalUserRepository.findAllAffiliated(
@@ -886,21 +885,21 @@ class ExternalUserAffiliationServiceImplTest {
   }
 
   @Test
-  void shouldNotNarrowTheSearch_whenNoFilterIsGivenAndTheStaffHasNoAffiliation() {
-    BddLogger.given("a logged-in staff without any staff affiliation");
+  void shouldReturnAnEmptyPage_whenNoFilterIsGivenAndTheStaffAdministersNoInstitutio() {
+    BddLogger.given("a logged-in staff administering no institution");
     PageCriteria pageCriteria = new PageCriteria(2, 10);
-    PageInfo expectedPageInfo = new PageInfo(2, 10, 0);
+
     loggedInStaffAffiliatedToInstitutions(List.of());
-    when(externalUserRepository.findAllAffiliated(null, null, List.of(), null, pageCriteria))
-        .thenReturn(new PagedResult<>(List.of(), expectedPageInfo));
 
     BddLogger.when("finding all the affiliated users without filters");
     PagedResult<AffiliatedExternalUser> result =
         service.findAll(null, null, null, null, null, pageCriteria);
 
-    BddLogger.then("it should query the repository with the empty staff scope, as is");
+    BddLogger.then("it should return an empty page without querying the affiliated users");
     assertEquals(List.of(), result.content());
-    assertEquals(expectedPageInfo, result.pageInfo());
+    assertEquals(new PageInfo(2, 10, 0), result.pageInfo());
+    verify(externalUserRepository, never())
+        .findAllAffiliated(any(), any(), any(), any(), any(PageCriteria.class));
   }
 
   @Test
@@ -908,10 +907,6 @@ class ExternalUserAffiliationServiceImplTest {
     BddLogger.given("a staff filtering on an institution it is affiliated to, without any group");
     UUID institutionId = UUID.randomUUID();
     PageCriteria pageCriteria = new PageCriteria(0, 8);
-    ExternalUser staff = loggedInStaffAffiliatedToInstitutions(List.of(institutionId));
-    when(externalUserRepository.findByEppn(staff.getEppn())).thenReturn(Optional.of(staff));
-    when(institutionService.staffHasAccess(List.of(institutionId), List.of(institutionId)))
-        .thenReturn(true);
     when(externalUserRepository.findAllAffiliated(
             null, null, List.of(institutionId), null, pageCriteria))
         .thenReturn(new PagedResult<>(List.of(), new PageInfo(0, 8, 0)));
@@ -925,23 +920,26 @@ class ExternalUserAffiliationServiceImplTest {
   }
 
   @Test
-  void shouldNotDefaultTheInstitutions_whenOnlyGroupsAreFiltered() {
-    BddLogger.given("a staff filtering on a group it is affiliated to, without any institution");
+  void shouldScopeTheInstitutionsToTheAdministeredOnes_whenOnlyGroupsAreFiltered() {
+    BddLogger.given("a staff filtering on a group whose institution it administers");
+    UUID administeredInstitutionId = UUID.randomUUID();
     UUID groupId = UUID.randomUUID();
     PageCriteria pageCriteria = new PageCriteria(0, 8);
-    ExternalUser staff = loggedInStaffAffiliatedToGroups(List.of(groupId));
-    when(externalUserRepository.findByEppn(staff.getEppn())).thenReturn(Optional.of(staff));
-    when(groupService.staffHasAccess(List.of(groupId), List.of(groupId))).thenReturn(true);
+    when(institutionAdministratorService.administeredInstitutionIds())
+        .thenReturn(List.of(administeredInstitutionId));
+    when(groupRepository.findAllById(List.of(groupId)))
+        .thenReturn(List.of(groupWithInstitution(groupId, administeredInstitutionId)));
     when(externalUserRepository.findAllAffiliated(
-            null, null, List.of(), List.of(groupId), pageCriteria))
+            null, null, List.of(administeredInstitutionId), List.of(groupId), pageCriteria))
         .thenReturn(new PagedResult<>(List.of(), new PageInfo(0, 8, 0)));
 
     BddLogger.when("finding all the affiliated users");
     service.findAll(null, null, null, List.of(groupId), null, pageCriteria);
 
-    BddLogger.then("it should not narrow the search on any institution");
+    BddLogger.then("it should scope the institutions to the administered ones, keeping the group");
     verify(externalUserRepository)
-        .findAllAffiliated(null, null, List.of(), List.of(groupId), pageCriteria);
+        .findAllAffiliated(
+            null, null, List.of(administeredInstitutionId), List.of(groupId), pageCriteria);
   }
 
   @Test
@@ -954,9 +952,7 @@ class ExternalUserAffiliationServiceImplTest {
     Group option = group(UUID.randomUUID(), "Cybersécurité", EGroupType.PROGRAM_OPTION, program);
     Group studentGroup = group(UUID.randomUUID(), "TD1", EGroupType.STUDENT_GROUP, program);
     when(externalUserRepository.findById(student.getId())).thenReturn(Optional.of(student));
-    when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(staff);
-    when(externalUserAffiliationRepository.findDistinctInstitutionIds(
-            staff.getId(), EUserCategory.STAFF))
+    when(institutionAdministratorService.administeredInstitutionIds())
         .thenReturn(List.of(institution.getId()));
     when(externalUserAffiliationRepository.findAllByExternalUserIds(List.of(student.getId())))
         .thenReturn(
@@ -989,6 +985,7 @@ class ExternalUserAffiliationServiceImplTest {
         institution(UUID.randomUUID(), "Université de Bordeaux", EInstitutionType.PRIMARY, null);
     Group computerScience = group(UUID.randomUUID(), "Licence Informatique", null);
     Group mathematics = group(UUID.randomUUID(), "Licence Mathematiques", null);
+
     when(externalUserRepository.findById(student.getId())).thenReturn(Optional.of(student));
     loggedInStaffAffiliatedToInstitutions(List.of(staffInstitutionId));
     when(externalUserAffiliationRepository.findAllByExternalUserIds(List.of(student.getId())))
@@ -1068,9 +1065,7 @@ class ExternalUserAffiliationServiceImplTest {
     Institution institution = institution(UUID.randomUUID());
     when(externalUserRepository.findById(student.getId())).thenReturn(Optional.of(student));
     when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(staff);
-    when(externalUserAffiliationRepository.findDistinctInstitutionIds(
-            staff.getId(), EUserCategory.STAFF))
-        .thenReturn(List.of());
+    when(institutionAdministratorService.administeredInstitutionIds()).thenReturn(List.of());
     when(externalUserAffiliationRepository.findAllByExternalUserIds(List.of(student.getId())))
         .thenReturn(
             List.of(
@@ -1102,14 +1097,10 @@ class ExternalUserAffiliationServiceImplTest {
   @Test
   void shouldReturnRolesAndUniverses_whenTheUserIsInTheStaffScope() {
     BddLogger.given("a student in the staff scope holding the student and staff roles");
-    ExternalUser staff = externalUser(EUserCategory.STAFF);
     ExternalUser student = externalUser(EUserCategory.STUDENT);
     Institution institution = institution(UUID.randomUUID());
     when(externalUserRepository.findById(student.getId())).thenReturn(Optional.of(student));
-    when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(staff);
-    when(externalUserAffiliationRepository.findDistinctInstitutionIds(
-            staff.getId(), EUserCategory.STAFF))
-        .thenReturn(List.of());
+    when(institutionAdministratorService.administeredInstitutionIds()).thenReturn(List.of());
     when(externalUserAffiliationRepository.findAllByExternalUserIds(List.of(student.getId())))
         .thenReturn(
             List.of(
@@ -1136,9 +1127,7 @@ class ExternalUserAffiliationServiceImplTest {
     Institution institution = institution(UUID.randomUUID());
     when(externalUserRepository.findById(student.getId())).thenReturn(Optional.of(student));
     when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(staff);
-    when(externalUserAffiliationRepository.findDistinctInstitutionIds(
-            staff.getId(), EUserCategory.STAFF))
-        .thenReturn(List.of());
+    when(institutionAdministratorService.administeredInstitutionIds()).thenReturn(List.of());
     when(externalUserAffiliationRepository.findAllByExternalUserIds(List.of(student.getId())))
         .thenReturn(
             List.of(
@@ -1292,38 +1281,29 @@ class ExternalUserAffiliationServiceImplTest {
 
   private ExternalUser loggedInStaffAffiliatedToInstitutions(List<UUID> institutionIds) {
     ExternalUser staff = externalUser(EUserCategory.STAFF);
-    when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(staff);
-    when(externalUserAffiliationRepository.findDistinctInstitutionIds(
-            staff.getId(), EUserCategory.STAFF))
-        .thenReturn(institutionIds);
-    return staff;
-  }
-
-  private ExternalUser loggedInStaffAffiliatedToGroups(List<UUID> groupIds) {
-    ExternalUser staff = externalUser(EUserCategory.STAFF);
-    when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(staff);
-    when(externalUserAffiliationRepository.findDistinctGroupIds(staff.getId(), EUserCategory.STAFF))
-        .thenReturn(groupIds);
+    when(institutionAdministratorService.administeredInstitutionIds()).thenReturn(institutionIds);
     return staff;
   }
 
   private void grantLoggedInStaffAccessTo(
       List<UUID> institutionIds, List<UUID> groupIds, boolean granted) {
-    ExternalUser staff = externalUser(EUserCategory.STAFF);
-    when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(staff);
-    when(externalUserRepository.findByEppn(staff.getEppn())).thenReturn(Optional.of(staff));
-
-    if (institutionIds != null && !institutionIds.isEmpty()) {
-      when(externalUserAffiliationRepository.findDistinctInstitutionIds(
-              staff.getId(), EUserCategory.STAFF))
-          .thenReturn(List.of());
-      when(institutionService.staffHasAccess(List.of(), institutionIds)).thenReturn(granted);
+    List<UUID> targetInstitutionIds = new ArrayList<>();
+    if (institutionIds != null) {
+      targetInstitutionIds.addAll(institutionIds);
     }
     if (groupIds != null && !groupIds.isEmpty()) {
-      when(externalUserAffiliationRepository.findDistinctGroupIds(
-              staff.getId(), EUserCategory.STAFF))
-          .thenReturn(List.of());
-      when(groupService.staffHasAccess(List.of(), groupIds)).thenReturn(granted);
+      List<Group> groups = new ArrayList<>();
+      for (UUID groupId : groupIds) {
+        UUID groupInstitutionId = UUID.randomUUID();
+        groups.add(groupWithInstitution(groupId, groupInstitutionId));
+        targetInstitutionIds.add(groupInstitutionId);
+      }
+      when(groupRepository.findAllById(groupIds)).thenReturn(groups);
+    }
+    if (!granted) {
+      doThrow(new UserNotAuthorizedException())
+          .when(institutionAdministratorService)
+          .requireAdministered(targetInstitutionIds);
     }
   }
 }

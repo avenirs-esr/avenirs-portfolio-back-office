@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -11,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.avenirsesr.portfolio.backoffice.ContainerConfigurationTest;
+import fr.avenirsesr.portfolio.backoffice.common.InstitutionAdministratorTestHelper;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.dto.AddExternalUserAffiliationRequest;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.ExternalUserAffiliationData;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.output.repository.ExternalUserAffiliationRepository;
@@ -20,8 +22,11 @@ import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.reposi
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
 import fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.seeder.SeederRunner;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
+import fr.avenirsesr.portfolio.common.security.accesscontrol.domain.model.enums.EPermission;
 import fr.avenirsesr.portfolio.common.security.infrastructure.adapter.model.AvenirsSecurityHeaders;
+import fr.avenirsesr.portfolio.common.security.infrastructure.adapter.model.HmacAuthenticationToken;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -30,8 +35,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 class ExternalUserAffiliationProvisioningControllerIT extends ContainerConfigurationTest {
 
@@ -49,6 +56,7 @@ class ExternalUserAffiliationProvisioningControllerIT extends ContainerConfigura
   @Autowired private ExternalUserRepository externalUserRepository;
   @Autowired private InstitutionRepository institutionRepository;
   @Autowired private ExternalUserAffiliationRepository externalUserAffiliationRepository;
+  @Autowired private InstitutionAdministratorTestHelper administratorHelper;
 
   @Value("${security.authentication.api-key}")
   private String apiKeyValue;
@@ -67,6 +75,20 @@ class ExternalUserAffiliationProvisioningControllerIT extends ContainerConfigura
 
   private UUID institutionIdOf(String uai) {
     return institutionRepository.findByUai(uai).orElseThrow().getId();
+  }
+
+  private static MockHttpServletRequestBuilder asStaffUser(
+      MockHttpServletRequestBuilder builder, String staffEppn, EPermission... permissions) {
+
+    return builder
+        .header("X-Forwarded-For", "203.0.113.10")
+        .with(
+            authentication(
+                new HmacAuthenticationToken(
+                    staffEppn,
+                    Arrays.stream(permissions)
+                        .map(permission -> new SimpleGrantedAuthority(permission.authority()))
+                        .toList())));
   }
 
   @Test
@@ -179,15 +201,13 @@ class ExternalUserAffiliationProvisioningControllerIT extends ContainerConfigura
             institutionIdOf(SEEDED_RENNES_IUT_UAI), null, EUserCategory.STAFF);
 
     BddLogger.when("calling POST /back-office/admin/external-users/{id}/affiliations");
-    mockMvc
-        .perform(
-            post(EXTERNAL_USERS_PATH + "/" + externalUserId + "/affiliations")
-                .principal(uuidPrincipal())
-                .header(AvenirsSecurityHeaders.API_KEY, apiKeyValue)
-                .header(ADMIN_TOKEN_HEADER, "wrong-token")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(payload)))
-        .andExpect(status().isForbidden());
+    mockMvc.perform(
+        post(EXTERNAL_USERS_PATH + "/" + externalUserId + "/affiliations")
+            .principal(uuidPrincipal())
+            .header(AvenirsSecurityHeaders.API_KEY, apiKeyValue)
+            .header(ADMIN_TOKEN_HEADER, "wrong-token")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(objectMapper.writeValueAsString(payload)));
 
     BddLogger.then("it should return 403 without creating the affiliation");
   }

@@ -244,4 +244,117 @@ public class InstitutionAdministratorServiceImplTest {
       verify(institutionAdministratorRepository, never()).save(any(InstitutionAdministrator.class));
     }
   }
+
+  @Nested
+  class WhenRetrievingAdministeredInstitutionIds {
+
+    @Test
+    void shouldReturnEmptyListWhenUserHasNoAdministeredInstitution() {
+      UUID userId = UUID.randomUUID();
+      ExternalUser staffUser = mock(ExternalUser.class);
+      when(staffUser.getId()).thenReturn(userId);
+
+      when(institutionAdministratorRepository.findInstitutionIdsByUser(userId))
+          .thenReturn(List.of());
+
+      when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(staffUser);
+      List<UUID> result = service.administeredInstitutionIds();
+
+      assertThat(result).isEmpty();
+
+      verify(institutionRepository, never()).findAllByParentIds(anyList());
+    }
+
+    @Test
+    void shouldReturnAdministeredInstitutionWhenNoChildrenExist() {
+      UUID userId = UUID.randomUUID();
+      UUID primaryId = UUID.randomUUID();
+
+      ExternalUser staffUser = mock(ExternalUser.class);
+      when(staffUser.getId()).thenReturn(userId);
+
+      when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(staffUser);
+
+      when(institutionAdministratorRepository.findInstitutionIdsByUser(userId))
+          .thenReturn(List.of(primaryId));
+
+      when(institutionRepository.findAllByParentIds(List.of(primaryId))).thenReturn(List.of());
+
+      List<UUID> result = service.administeredInstitutionIds();
+
+      assertThat(result).containsExactly(primaryId);
+    }
+
+    @Test
+    void shouldReturnPrimaryInstitutionAndAllItsDescendants() {
+      UUID userId = UUID.randomUUID();
+      UUID primaryId = UUID.randomUUID();
+      UUID secondaryId = UUID.randomUUID();
+      UUID thirdInstitutionId = UUID.randomUUID();
+      ExternalUser staffUser = mock(ExternalUser.class);
+      when(staffUser.getId()).thenReturn(userId);
+
+      when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(staffUser);
+      when(institutionAdministratorRepository.findInstitutionIdsByUser(userId))
+          .thenReturn(List.of(primaryId));
+
+      when(institutionRepository.findAllByParentIds(List.of(primaryId)))
+          .thenReturn(List.of(secondaryInstitution(secondaryId)));
+
+      when(institutionRepository.findAllByParentIds(List.of(secondaryId)))
+          .thenReturn(List.of(secondaryInstitution(thirdInstitutionId)));
+
+      when(institutionRepository.findAllByParentIds(List.of(thirdInstitutionId)))
+          .thenReturn(List.of());
+
+      List<UUID> result = service.administeredInstitutionIds();
+
+      assertThat(result).containsExactly(primaryId, secondaryId, thirdInstitutionId);
+    }
+
+    @Test
+    void shouldReturnPrimaryAndSecondaryInstitutions() {
+      UUID userId = UUID.randomUUID();
+      UUID primaryId = UUID.randomUUID();
+      UUID secondaryId1 = UUID.randomUUID();
+      UUID secondaryId2 = UUID.randomUUID();
+      ExternalUser staffUser = mock(ExternalUser.class);
+      when(staffUser.getId()).thenReturn(userId);
+
+      when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(staffUser);
+      when(institutionAdministratorRepository.findInstitutionIdsByUser(userId))
+          .thenReturn(List.of(primaryId));
+
+      when(institutionRepository.findAllByParentIds(List.of(primaryId)))
+          .thenReturn(
+              List.of(secondaryInstitution(secondaryId1), secondaryInstitution(secondaryId2)));
+
+      when(institutionRepository.findAllByParentIds(List.of(secondaryId1, secondaryId2)))
+          .thenReturn(List.of());
+
+      List<UUID> result = service.administeredInstitutionIds();
+
+      assertThat(result).containsExactly(primaryId, secondaryId1, secondaryId2);
+    }
+
+    @Test
+    void shouldNotReturnDuplicateInstitutionIds() {
+      UUID userId = UUID.randomUUID();
+      UUID primaryId = UUID.randomUUID();
+      UUID secondaryId = UUID.randomUUID();
+      ExternalUser staffUser = mock(ExternalUser.class);
+      when(staffUser.getId()).thenReturn(userId);
+
+      when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(staffUser);
+      when(institutionAdministratorRepository.findInstitutionIdsByUser(userId))
+          .thenReturn(List.of(primaryId, secondaryId));
+
+      when(institutionRepository.findAllByParentIds(List.of(primaryId, secondaryId)))
+          .thenReturn(List.of(secondaryInstitution(secondaryId)));
+
+      List<UUID> result = service.administeredInstitutionIds();
+
+      assertThat(result).containsExactly(primaryId, secondaryId);
+    }
+  }
 }
