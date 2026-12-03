@@ -9,6 +9,7 @@ import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.ExternalUserGlobalAuthorization;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.StaffAffiliationInstitutionsScope;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.StaffAffiliationScope;
+import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.StatisticScope;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.input.ExternalUserAffiliationService;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.ExternalUser;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
@@ -109,6 +110,12 @@ public class TransactionalExternalUserAffiliationService implements ExternalUser
   @Override
   public ExternalUserAffiliationScope studentScope(String eppn) {
     return delegate.studentScope(eppn);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public StatisticScope statisticScope(String eppn, EUserCategory category) {
+    return delegate.statisticScope(eppn, category);
   }
 
   @Override

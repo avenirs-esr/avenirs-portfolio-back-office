@@ -5,6 +5,7 @@ import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.a
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.dto.StaffScopeInstitutionsDTO;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.dto.StaffScopeResponse;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.dto.StaffSearchItemResponse;
+import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.dto.StatisticScopeDTO;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.dto.StudentScopeResponse;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.mapper.ExternalUserAffiliationApplicationMapper;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.mapper.StaffScopeMapper;
@@ -15,6 +16,7 @@ import fr.avenirsesr.portfolio.common.data.application.adapter.dto.PageInfoDTO;
 import fr.avenirsesr.portfolio.common.data.application.adapter.response.PagedResponse;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
+import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -58,6 +60,16 @@ public class AccessController {
     var scope = externalUserAffiliationService.studentScope(eppn);
 
     return ResponseEntity.ok(new StudentScopeResponse(scope.institutionIds(), scope.groupIds()));
+  }
+
+  @GetMapping("/{eppn}/statistic-scope")
+  public ResponseEntity<StatisticScopeDTO> statisticScope(
+      @PathVariable String eppn, @RequestParam EUserCategory category) {
+    log.debug("Resolving statistic scope for eppn {} as {}", eppn, category);
+
+    var scope = externalUserAffiliationService.statisticScope(eppn, category);
+
+    return ResponseEntity.ok(new StatisticScopeDTO(scope.institutionId(), scope.programId()));
   }
 
   @GetMapping("/staff/scope")

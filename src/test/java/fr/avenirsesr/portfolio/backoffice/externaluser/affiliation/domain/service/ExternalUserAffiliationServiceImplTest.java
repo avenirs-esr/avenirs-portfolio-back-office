@@ -23,6 +23,7 @@ import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.ExternalUserDetail;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.ExternalUserGlobalAuthorization;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.StaffAffiliationScope;
+import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.StatisticScope;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.output.repository.ExternalUserAffiliationRepository;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.CofolioProfile;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.ExternalUser;
@@ -254,6 +255,59 @@ class ExternalUserAffiliationServiceImplTest {
     assertFalse(scope.institutionIds().contains(staffOnlyInstitutionId));
     verify(externalUserAffiliationRepository, never())
         .findDistinctInstitutionIds(user.getId(), EUserCategory.STAFF);
+  }
+
+  @Test
+  void
+      shouldReturnTheInstitutionAndTheProgram_whenResolvingTheStatisticScopeOfASingleAffiliation() {
+    BddLogger.given("a STUDENT affiliated to one institution through a group of one program");
+    ExternalUser user = externalUser(EUserCategory.STUDENT);
+    UUID institutionId = UUID.randomUUID();
+    Group program = group(UUID.randomUUID(), "Licence", EGroupType.PROGRAM, null);
+    UUID groupId = UUID.randomUUID();
+    when(externalUserRepository.findByEppn(user.getEppn())).thenReturn(Optional.of(user));
+    when(externalUserAffiliationRepository.findDistinctInstitutionIds(
+            user.getId(), EUserCategory.STUDENT))
+        .thenReturn(List.of(institutionId));
+    when(externalUserAffiliationRepository.findDistinctGroupIds(
+            user.getId(), EUserCategory.STUDENT))
+        .thenReturn(List.of(groupId));
+    when(groupService.findProgramOf(groupId)).thenReturn(program);
+
+    BddLogger.when("resolving the statistic scope");
+    StatisticScope scope = service.statisticScope(user.getEppn(), EUserCategory.STUDENT);
+
+    BddLogger.then("it should return the institution and the program");
+    assertEquals(new StatisticScope(institutionId, program.getId()), scope);
+  }
+
+  @Test
+  void shouldReturnAnEmptyScope_whenTheStatisticScopeIsAmbiguous() {
+    BddLogger.given(
+        "a STAFF affiliated to two institutions through groups of two programs and one group"
+            + " without program");
+    ExternalUser user = externalUser(EUserCategory.STAFF);
+    UUID firstGroupId = UUID.randomUUID();
+    UUID secondGroupId = UUID.randomUUID();
+    UUID orphanGroupId = UUID.randomUUID();
+    when(externalUserRepository.findByEppn(user.getEppn())).thenReturn(Optional.of(user));
+    when(externalUserAffiliationRepository.findDistinctInstitutionIds(
+            user.getId(), EUserCategory.STAFF))
+        .thenReturn(List.of(UUID.randomUUID(), UUID.randomUUID()));
+    when(externalUserAffiliationRepository.findDistinctGroupIds(user.getId(), EUserCategory.STAFF))
+        .thenReturn(List.of(firstGroupId, secondGroupId, orphanGroupId));
+    when(groupService.findProgramOf(firstGroupId))
+        .thenReturn(group(UUID.randomUUID(), "Licence", EGroupType.PROGRAM, null));
+    when(groupService.findProgramOf(secondGroupId))
+        .thenReturn(group(UUID.randomUUID(), "Master", EGroupType.PROGRAM, null));
+    when(groupService.findProgramOf(orphanGroupId))
+        .thenReturn(group(orphanGroupId, "TD", EGroupType.STUDENT_GROUP, null));
+
+    BddLogger.when("resolving the statistic scope");
+    StatisticScope scope = service.statisticScope(user.getEppn(), EUserCategory.STAFF);
+
+    BddLogger.then("it should return neither an institution nor a program");
+    assertEquals(new StatisticScope(null, null), scope);
   }
 
   @Test

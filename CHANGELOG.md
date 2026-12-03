@@ -7,6 +7,13 @@ and [Conventional Commits](https://www.conventionalcommits.org/) standard.
 ---
 
 
+## [v1.0.10] - 2026-12-02
+
+- **Statistic scope**
+    - New endpoint `GET /back-office/access/{eppn}/statistic-scope?category=` returning the
+      institution and the program of a user for the statistics. Each one is only returned when the
+      affiliations of the category lead to a single value.
+
 ## [v1.0.9] - 2026-11-17
 
 - **Files owned by the back office**
