@@ -15,6 +15,7 @@ import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.ExternalUserGlobalAuthorization;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.StaffAffiliationInstitutionsScope;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.StaffAffiliationScope;
+import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.StatisticScope;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.input.ExternalUserAffiliationService;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.output.repository.ExternalUserAffiliationRepository;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.CofolioProfile;
@@ -36,6 +37,7 @@ import fr.avenirsesr.portfolio.common.data.domain.model.PageInfo;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.error.domain.exception.BusinessException;
+import fr.avenirsesr.portfolio.common.group.domain.model.enums.EGroupType;
 import fr.avenirsesr.portfolio.common.institution.domain.model.enums.EInstitutionType;
 import fr.avenirsesr.portfolio.common.security.accesscontrol.domain.model.enums.ERole;
 import fr.avenirsesr.portfolio.common.security.accesscontrol.domain.model.enums.EUniverse;
@@ -402,6 +404,21 @@ public class ExternalUserAffiliationServiceImpl implements ExternalUserAffiliati
   }
 
   @Override
+  public StatisticScope statisticScope(String eppn, EUserCategory category) {
+    ExternalUser externalUser = findExternalUserByEppn(eppn);
+
+    return new StatisticScope(
+        singleOrNull(institutionIdsOf(externalUser.getId(), category)),
+        singleOrNull(
+            groupIdsOf(externalUser.getId(), category).stream()
+                .map(groupService::findProgramOf)
+                .filter(group -> group.getType() == EGroupType.PROGRAM)
+                .map(Group::getId)
+                .distinct()
+                .toList()));
+  }
+
+  @Override
   public StaffAffiliationScope staffScope() {
     ExternalUser externalUser = loggedInExternalUserService.getLoggedInExternalUser();
 
@@ -521,6 +538,10 @@ public class ExternalUserAffiliationServiceImpl implements ExternalUserAffiliati
 
   private List<UUID> groupIdsOf(UUID externalUserId, EUserCategory category) {
     return externalUserAffiliationRepository.findDistinctGroupIds(externalUserId, category);
+  }
+
+  private static UUID singleOrNull(List<UUID> ids) {
+    return ids.size() == 1 ? ids.getFirst() : null;
   }
 
   private static boolean isEmpty(List<?> values) {
