@@ -9,7 +9,6 @@ import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.ExternalUserGlobalAuthorization;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.StaffAffiliationInstitutionsScope;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.StaffAffiliationScope;
-import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.StatisticScope;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.input.ExternalUserAffiliationService;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.ExternalUser;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
@@ -35,28 +34,34 @@ public class TransactionalExternalUserAffiliationService implements ExternalUser
   @Transactional
   public ExternalUserAffiliation addAffiliation(
       UUID externalUserId, UUID institutionId, UUID groupId, EUserCategory category) {
-<span class="fc" id="L38">    return delegate.addAffiliation(externalUserId, institutionId, groupId, category);</span>
+<span class="fc" id="L37">    return delegate.addAffiliation(externalUserId, institutionId, groupId, category);</span>
+  }
+
+  @Override
+  public ExternalUserAffiliation addAffiliationFromSeeder(
+      UUID externalUserId, UUID institutionId, UUID groupId, EUserCategory category) {
+<span class="fc" id="L43">    return delegate.addAffiliationFromSeeder(externalUserId, institutionId, groupId, category);</span>
   }
 
   @Override
   @Transactional
   public void removeAffiliation(UUID externalUserId, UUID affiliationId) {
-<span class="fc" id="L44">    delegate.removeAffiliation(externalUserId, affiliationId);</span>
-<span class="fc" id="L45">  }</span>
+<span class="fc" id="L49">    delegate.removeAffiliation(externalUserId, affiliationId);</span>
+<span class="fc" id="L50">  }</span>
 
   @Override
   public List&lt;ExternalUserAffiliation&gt; getAffiliations(UUID externalUserId) {
-<span class="fc" id="L49">    return delegate.getAffiliations(externalUserId);</span>
+<span class="fc" id="L54">    return delegate.getAffiliations(externalUserId);</span>
   }
 
   @Override
   public ExternalUserDetail getExternalUserDetail(UUID externalUserId, List&lt;UUID&gt; institutionIds) {
-<span class="fc" id="L54">    return delegate.getExternalUserDetail(externalUserId, institutionIds);</span>
+<span class="fc" id="L59">    return delegate.getExternalUserDetail(externalUserId, institutionIds);</span>
   }
 
   @Override
   public ExternalUserGlobalAuthorization getExternalUserGlobalAuthorization(UUID externalUserId) {
-<span class="fc" id="L59">    return delegate.getExternalUserGlobalAuthorization(externalUserId);</span>
+<span class="fc" id="L64">    return delegate.getExternalUserGlobalAuthorization(externalUserId);</span>
   }
 
   @Override
@@ -68,71 +73,65 @@ public class TransactionalExternalUserAffiliationService implements ExternalUser
       List&lt;UUID&gt; groupIds,
       List&lt;EUniverse&gt; cofolioUniverses,
       PageCriteria pageCriteria) {
-<span class="fc" id="L71">    return delegate.findAll(</span>
+<span class="fc" id="L76">    return delegate.findAll(</span>
         keyword, categories, institutionIds, groupIds, cofolioUniverses, pageCriteria);
   }
 
   @Override
   public Map&lt;UUID, Integer&gt; countExternalUsersByGroupIdsWithSubGroups(List&lt;UUID&gt; groupIds) {
-<span class="fc" id="L77">    return delegate.countExternalUsersByGroupIdsWithSubGroups(groupIds);</span>
+<span class="fc" id="L82">    return delegate.countExternalUsersByGroupIdsWithSubGroups(groupIds);</span>
   }
 
   @Override
   @Transactional
   public ExternalUserAffiliationImportSummary createAll(
       List&lt;ExternalUserAffiliationData&gt; affiliations) {
-<span class="fc" id="L84">    return delegate.createAll(affiliations);</span>
+<span class="fc" id="L89">    return delegate.createAll(affiliations);</span>
   }
 
   @Override
   public boolean isAffiliated(ExternalUser externalUser, UUID institutionId) {
-<span class="fc" id="L89">    return delegate.isAffiliated(externalUser, institutionId);</span>
+<span class="fc" id="L94">    return delegate.isAffiliated(externalUser, institutionId);</span>
   }
 
   @Override
   public boolean staffHasAccess(
       String eppn, List&lt;UUID&gt; targetInstitutionIds, List&lt;UUID&gt; targetGroupIds) {
-<span class="fc" id="L95">    return delegate.staffHasAccess(eppn, targetInstitutionIds, targetGroupIds);</span>
+<span class="nc" id="L100">    return delegate.staffHasAccess(eppn, targetInstitutionIds, targetGroupIds);</span>
   }
 
   @Override
   @Transactional(readOnly = true)
   public List&lt;UUID&gt; staffAccessibleInstitutionIds(ExternalUser externalUser) {
-<span class="nc" id="L101">    return delegate.staffAccessibleInstitutionIds(externalUser);</span>
+<span class="nc" id="L106">    return delegate.staffAccessibleInstitutionIds(externalUser);</span>
   }
 
   @Override
   @Transactional(readOnly = true)
   public List&lt;UUID&gt; staffAccessibleInstitutionIds(String eppn) {
-<span class="fc" id="L107">    return delegate.staffAccessibleInstitutionIds(eppn);</span>
+<span class="fc" id="L112">    return delegate.staffAccessibleInstitutionIds(eppn);</span>
   }
 
   @Override
   public ExternalUserAffiliationScope studentScope(String eppn) {
-<span class="fc" id="L112">    return delegate.studentScope(eppn);</span>
-  }
-
-  @Override
-  @Transactional(readOnly = true)
-  public StatisticScope statisticScope(String eppn, EUserCategory category) {
-<span class="nc" id="L118">    return delegate.statisticScope(eppn, category);</span>
+<span class="fc" id="L117">    return delegate.studentScope(eppn);</span>
   }
 
   @Override
   public StaffAffiliationScope staffScope() {
-<span class="fc" id="L123">    return delegate.staffScope();</span>
+<span class="fc" id="L122">    return delegate.staffScope();</span>
   }
 
   @Override
   public StaffAffiliationInstitutionsScope staffScopeInstitutions() {
-<span class="fc" id="L128">    return delegate.staffScopeInstitutions();</span>
+<span class="fc" id="L127">    return delegate.staffScopeInstitutions();</span>
   }
 
   @Override
   @Transactional(readOnly = true)
   public PagedResult&lt;ExternalUser&gt; searchStaff(
       String keyword, List&lt;UUID&gt; institutionIds, List&lt;UUID&gt; groupIds, PageCriteria pageCriteria) {
-<span class="fc" id="L135">    return delegate.searchStaff(keyword, institutionIds, groupIds, pageCriteria);</span>
+<span class="fc" id="L134">    return delegate.searchStaff(keyword, institutionIds, groupIds, pageCriteria);</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
