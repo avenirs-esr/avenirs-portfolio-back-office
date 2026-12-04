@@ -5,7 +5,6 @@ import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.a
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.dto.StaffScopeInstitutionsDTO;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.dto.StaffScopeResponse;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.dto.StaffSearchItemResponse;
-import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.dto.StatisticScopeDTO;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.dto.StudentScopeResponse;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.mapper.ExternalUserAffiliationApplicationMapper;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.application.adapter.mapper.StaffScopeMapper;
@@ -16,7 +15,6 @@ import fr.avenirsesr.portfolio.common.data.application.adapter.dto.PageInfoDTO;
 import fr.avenirsesr.portfolio.common.data.application.adapter.response.PagedResponse;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
-import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +28,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-<span class="fc" id="L33">@Slf4j</span>
+<span class="fc" id="L31">@Slf4j</span>
 @RequiredArgsConstructor
 @RestController
 @RequestMapping(&quot;back-office/access&quot;)
@@ -40,56 +38,46 @@ public class AccessController {
 
   @PostMapping(&quot;/staff/check&quot;)
   public ResponseEntity&lt;Boolean&gt; staffAccessCheck(@RequestBody StaffAccessCheckRequest request) {
-<span class="nc" id="L43">    log.debug(</span>
+<span class="nc" id="L41">    log.debug(</span>
         &quot;Checking staff access for eppn {} to institutions {} / groups {}&quot;,
-<span class="nc" id="L45">        request.eppn(),</span>
-<span class="nc" id="L46">        request.targetInstitutionIds(),</span>
-<span class="nc" id="L47">        request.targetGroupIds());</span>
+<span class="nc" id="L43">        request.eppn(),</span>
+<span class="nc" id="L44">        request.targetInstitutionIds(),</span>
+<span class="nc" id="L45">        request.targetGroupIds());</span>
 
-<span class="nc" id="L49">    boolean hasAccess =</span>
-<span class="nc" id="L50">        externalUserAffiliationService.staffHasAccess(</span>
-<span class="nc" id="L51">            request.eppn(), request.targetInstitutionIds(), request.targetGroupIds());</span>
+<span class="nc" id="L47">    boolean hasAccess =</span>
+<span class="nc" id="L48">        externalUserAffiliationService.staffHasAccess(</span>
+<span class="nc" id="L49">            request.eppn(), request.targetInstitutionIds(), request.targetGroupIds());</span>
 
-<span class="nc" id="L53">    return ResponseEntity.ok(hasAccess);</span>
+<span class="nc" id="L51">    return ResponseEntity.ok(hasAccess);</span>
   }
 
   @GetMapping(&quot;/student/{eppn}/scope&quot;)
   public ResponseEntity&lt;StudentScopeResponse&gt; studentScope(@PathVariable String eppn) {
-<span class="nc" id="L58">    log.debug(&quot;Resolving student scope for eppn {}&quot;, eppn);</span>
+<span class="nc" id="L56">    log.debug(&quot;Resolving student scope for eppn {}&quot;, eppn);</span>
 
-<span class="nc" id="L60">    var scope = externalUserAffiliationService.studentScope(eppn);</span>
+<span class="nc" id="L58">    var scope = externalUserAffiliationService.studentScope(eppn);</span>
 
-<span class="nc" id="L62">    return ResponseEntity.ok(new StudentScopeResponse(scope.institutionIds(), scope.groupIds()));</span>
-  }
-
-  @GetMapping(&quot;/{eppn}/statistic-scope&quot;)
-  public ResponseEntity&lt;StatisticScopeDTO&gt; statisticScope(
-      @PathVariable String eppn, @RequestParam EUserCategory category) {
-<span class="nc" id="L68">    log.debug(&quot;Resolving statistic scope for eppn {} as {}&quot;, eppn, category);</span>
-
-<span class="nc" id="L70">    var scope = externalUserAffiliationService.statisticScope(eppn, category);</span>
-
-<span class="nc" id="L72">    return ResponseEntity.ok(new StatisticScopeDTO(scope.institutionId(), scope.programId()));</span>
+<span class="nc" id="L60">    return ResponseEntity.ok(new StudentScopeResponse(scope.institutionIds(), scope.groupIds()));</span>
   }
 
   @GetMapping(&quot;/staff/scope&quot;)
   public ResponseEntity&lt;StaffScopeResponse&gt; staffScope() {
-<span class="fc" id="L77">    log.debug(&quot;Resolving staff scope for the logged-in user&quot;);</span>
+<span class="fc" id="L65">    log.debug(&quot;Resolving staff scope for the logged-in user&quot;);</span>
 
-<span class="fc" id="L79">    var scope = externalUserAffiliationService.staffScope();</span>
+<span class="fc" id="L67">    var scope = externalUserAffiliationService.staffScope();</span>
 
-<span class="fc" id="L81">    return ResponseEntity.ok(</span>
-<span class="fc" id="L82">        new StaffScopeResponse(toResponse(scope.institutions()), toResponse(scope.groups())));</span>
+<span class="fc" id="L69">    return ResponseEntity.ok(</span>
+<span class="fc" id="L70">        new StaffScopeResponse(toResponse(scope.institutions()), toResponse(scope.groups())));</span>
   }
 
   @GetMapping(&quot;/staff/scope/institutions&quot;)
   public ResponseEntity&lt;StaffScopeInstitutionsDTO&gt; staffScopeInstitutions() {
-<span class="fc" id="L87">    log.debug(&quot;Resolving staff scope for the logged-in user&quot;);</span>
+<span class="fc" id="L75">    log.debug(&quot;Resolving staff scope for the logged-in user&quot;);</span>
 
-<span class="fc" id="L89">    var scope = externalUserAffiliationService.staffScopeInstitutions();</span>
+<span class="fc" id="L77">    var scope = externalUserAffiliationService.staffScopeInstitutions();</span>
 
-<span class="fc" id="L91">    return ResponseEntity.ok(</span>
-<span class="fc" id="L92">        StaffScopeMapper.toStaffScopeInstitutionsDTO(scope.primary(), scope.secondary()));</span>
+<span class="fc" id="L79">    return ResponseEntity.ok(</span>
+<span class="fc" id="L80">        StaffScopeMapper.toStaffScopeInstitutionsDTO(scope.primary(), scope.secondary()));</span>
   }
 
   @GetMapping(&quot;/staff/search&quot;)
@@ -99,36 +87,36 @@ public class AccessController {
       @RequestParam(required = false) List&lt;UUID&gt; groupIds,
       @RequestParam(required = false) Integer page,
       @RequestParam(required = false) Integer pageSize) {
-<span class="fc" id="L102">    PageCriteria pageCriteria = new PageCriteria(page, pageSize);</span>
-<span class="fc" id="L103">    log.debug(</span>
+<span class="fc" id="L90">    PageCriteria pageCriteria = new PageCriteria(page, pageSize);</span>
+<span class="fc" id="L91">    log.debug(</span>
         &quot;Searching the staff reachable by institutionIds {} (keyword: {}, groupIds:&quot; + &quot; {}) {}&quot;,
         institutionIds,
         keyword,
         groupIds,
         pageCriteria);
 
-<span class="fc bfc" id="L110" title="All 2 branches covered.">    List&lt;UUID&gt; institutionListIds = institutionIds == null ? List.of() : institutionIds;</span>
-<span class="pc bpc" id="L111" title="1 of 2 branches missed.">    List&lt;UUID&gt; groupListIds = groupIds == null ? List.of() : groupIds;</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">    List&lt;UUID&gt; institutionListIds = institutionIds == null ? List.of() : institutionIds;</span>
+<span class="pc bpc" id="L99" title="1 of 2 branches missed.">    List&lt;UUID&gt; groupListIds = groupIds == null ? List.of() : groupIds;</span>
 
-<span class="fc" id="L113">    PagedResult&lt;ExternalUser&gt; staff =</span>
-<span class="fc" id="L114">        externalUserAffiliationService.searchStaff(</span>
+<span class="fc" id="L101">    PagedResult&lt;ExternalUser&gt; staff =</span>
+<span class="fc" id="L102">        externalUserAffiliationService.searchStaff(</span>
             keyword, institutionListIds, groupListIds, pageCriteria);
 
-<span class="fc" id="L117">    return ResponseEntity.ok(</span>
+<span class="fc" id="L105">    return ResponseEntity.ok(</span>
         new PagedResponse&lt;&gt;(
-<span class="fc" id="L119">            staff.content().stream()</span>
-<span class="fc" id="L120">                .map(ExternalUserAffiliationApplicationMapper::toStaffSearchItemResponse)</span>
-<span class="fc" id="L121">                .toList(),</span>
-<span class="fc" id="L122">            PageInfoDTO.fromDomain(staff.pageInfo())));</span>
+<span class="fc" id="L107">            staff.content().stream()</span>
+<span class="fc" id="L108">                .map(ExternalUserAffiliationApplicationMapper::toStaffSearchItemResponse)</span>
+<span class="fc" id="L109">                .toList(),</span>
+<span class="fc" id="L110">            PageInfoDTO.fromDomain(staff.pageInfo())));</span>
   }
 
   private static List&lt;ScopeNodeResponse&gt; toResponse(List&lt;AffiliationScopeNode&gt; nodes) {
-<span class="fc" id="L126">    return nodes.stream()</span>
-<span class="fc" id="L127">        .map(</span>
+<span class="fc" id="L114">    return nodes.stream()</span>
+<span class="fc" id="L115">        .map(</span>
             node -&gt;
-<span class="fc" id="L129">                new ScopeNodeResponse(</span>
-<span class="fc" id="L130">                    node.id(), node.title(), node.type(), toResponse(node.children())))</span>
-<span class="fc" id="L131">        .toList();</span>
+<span class="fc" id="L117">                new ScopeNodeResponse(</span>
+<span class="fc" id="L118">                    node.id(), node.title(), node.type(), toResponse(node.children())))</span>
+<span class="fc" id="L119">        .toList();</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
