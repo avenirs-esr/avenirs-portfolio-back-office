@@ -4,6 +4,7 @@ import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.i
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.ExternalUser;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.exception.InstitutionNotFoundException;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
+import fr.avenirsesr.portfolio.backoffice.institution.domain.port.input.InstitutionAdministratorService;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
 import fr.avenirsesr.portfolio.backoffice.shared.domain.port.input.service.LoggedInExternalUserService;
 import fr.avenirsesr.portfolio.backoffice.tool.domain.exception.ToolNotFoundException;
@@ -38,6 +39,7 @@ public class ToolServiceImpl implements ToolService {
   private final ExternalUserAffiliationService externalUserAffiliationService;
   private final LoggedInExternalUserService loggedInExternalUserService;
   private final FileResourceService fileResourceService;
+  private final InstitutionAdministratorService institutionAdministratorService;
 
   @Override
   public Tool createNationalTool(String name, String description, String url) {
@@ -59,7 +61,7 @@ public class ToolServiceImpl implements ToolService {
         institutionRepository
             .findById(institutionId)
             .orElseThrow(InstitutionNotFoundException::new);
-    requireStaffAccess(List.of(institutionId));
+    institutionAdministratorService.requireAdministered(List.of(institutionId));
 
     Tool tool =
         toolRepository.save(
@@ -127,7 +129,7 @@ public class ToolServiceImpl implements ToolService {
   @Override
   public void deleteLocalTools(List<UUID> toolsIds) {
     List<Tool> tools = findTools(toolsIds);
-    requireStaffAccess(
+    institutionAdministratorService.requireAdministered(
         tools.stream()
             .map(ToolServiceImpl::requireInstitution)
             .map(Institution::getId)
@@ -208,8 +210,7 @@ public class ToolServiceImpl implements ToolService {
 
   private Tool findLocalTool(UUID toolId) {
     Tool tool = findTool(toolId);
-    requireStaffAccess(List.of(requireInstitution(tool).getId()));
-
+    institutionAdministratorService.requireAdministered(List.of(requireInstitution(tool).getId()));
     return tool;
   }
 
@@ -290,18 +291,5 @@ public class ToolServiceImpl implements ToolService {
         "description", description, DESCRIPTION_MAX_LENGTH);
     FieldValidationUtils.requireNotBlankAndMaxLength("url", url, URL_MAX_LENGTH);
     FieldValidationUtils.validateUrl(url.trim());
-  }
-
-  private void requireStaffAccess(List<UUID> institutionIds) {
-    ExternalUser staff = loggedInExternalUserService.getLoggedInExternalUser();
-    if (!externalUserAffiliationService.staffHasAccess(
-        staff.getEppn(), institutionIds, List.of())) {
-      log.warn(
-          "Staff {} is not allowed to manage the tools of institutions {}",
-          staff.getId(),
-          institutionIds);
-      throw new UserNotAuthorizedException(
-          "The institution of the tool must be one the user is affiliated to");
-    }
   }
 }

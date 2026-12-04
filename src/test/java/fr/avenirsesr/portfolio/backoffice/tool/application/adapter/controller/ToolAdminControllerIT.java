@@ -20,6 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.avenirsesr.portfolio.backoffice.ContainerConfigurationTest;
+import fr.avenirsesr.portfolio.backoffice.common.InstitutionAdministratorTestHelper;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
 import fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.seeder.SeederRunner;
@@ -73,7 +74,7 @@ class ToolAdminControllerIT extends ContainerConfigurationTest {
   @Autowired private InstitutionRepository institutionRepository;
   @Autowired private EntityManager entityManager;
   @Autowired private FileRepository fileRepository;
-
+  @Autowired private InstitutionAdministratorTestHelper administratorHelper;
   @MockitoBean private FileStorageService fileStorageService;
 
   @BeforeAll
@@ -121,6 +122,10 @@ class ToolAdminControllerIT extends ContainerConfigurationTest {
     entityManager.flush();
     entityManager.clear();
     return toolRepository.findById(toolId);
+  }
+
+  private void administerInstitution(String staffEppn, String institutionUai) {
+    administratorHelper.administerInstitution(staffEppn, institutionUai);
   }
 
   private ResultActions postAsStaff(String path, Object payload, EPermission... permissions)
@@ -377,7 +382,7 @@ class ToolAdminControllerIT extends ContainerConfigurationTest {
     void thenItShouldReturnALocalToolOfTheStaffScope() throws Exception {
       BddLogger.given("an existing tool of the IUT of Rennes and a staff of Rennes");
       Tool existing = existingTool(RENNES_IUT_UAI);
-
+      administerInstitution(STAFF_EPPN, RENNES_IUT_UAI);
       BddLogger.when("calling GET " + LOCAL_PATH + "/{toolId}");
 
       BddLogger.then("it should return the tool with its institution");
@@ -493,7 +498,7 @@ class ToolAdminControllerIT extends ContainerConfigurationTest {
     void thenItShouldCreateARegionalTool_forTheStaffPrimaryInstitution() throws Exception {
       BddLogger.given("a staff of Rennes granted the local tool management permission");
       UUID rennesId = institutionIdOf(RENNES_UAI);
-
+      administerInstitution(STAFF_EPPN, RENNES_UAI);
       BddLogger.when("calling POST " + LOCAL_PATH + " for Rennes");
       ResultActions result =
           postAsStaff(
@@ -517,7 +522,7 @@ class ToolAdminControllerIT extends ContainerConfigurationTest {
           "a staff of Rennes granted the local tool management permission, and the IUT of"
               + " Rennes");
       UUID rennesIutId = institutionIdOf(RENNES_IUT_UAI);
-
+      administerInstitution(STAFF_EPPN, RENNES_IUT_UAI);
       BddLogger.when("calling POST " + LOCAL_PATH + " for the IUT of Rennes");
       ResultActions result =
           postAsStaff(
@@ -696,7 +701,7 @@ class ToolAdminControllerIT extends ContainerConfigurationTest {
       BddLogger.given("an existing regional tool of Rennes and a staff of Rennes");
       Tool existing = existingTool(RENNES_UAI);
       UUID rennesId = institutionIdOf(RENNES_UAI);
-
+      administerInstitution(STAFF_EPPN, RENNES_UAI);
       BddLogger.when("calling PUT " + LOCAL_PATH + "/{toolId}");
       putAsStaff(
               LOCAL_PATH + "/" + existing.getId(), UPDATE, EPermission.PERM_TOOL_LOCAL_MANAGEMENT)
@@ -717,7 +722,7 @@ class ToolAdminControllerIT extends ContainerConfigurationTest {
     void thenItShouldUpdateALocalTool_ofASecondaryInstitutionOfTheStaffScope() throws Exception {
       BddLogger.given("an existing local tool of the IUT of Rennes and a staff of Rennes");
       Tool existing = existingTool(RENNES_IUT_UAI);
-
+      administerInstitution(STAFF_EPPN, RENNES_IUT_UAI);
       BddLogger.when("calling PUT " + LOCAL_PATH + "/{toolId}");
       putAsStaff(
               LOCAL_PATH + "/" + existing.getId(), UPDATE, EPermission.PERM_TOOL_LOCAL_MANAGEMENT)
@@ -922,6 +927,7 @@ class ToolAdminControllerIT extends ContainerConfigurationTest {
     void thenItShouldUploadTheBannerOfAToolOfTheStaffScope() throws Exception {
       BddLogger.given("an existing regional tool of Rennes and a staff of Rennes");
       Tool existing = existingTool(RENNES_UAI);
+      administerInstitution(STAFF_EPPN, RENNES_UAI);
       when(fileStorageService.upload(any())).thenReturn("new-locator");
 
       BddLogger.when("calling POST " + LOCAL_PATH + "/{toolId}/banner with a png");
@@ -960,7 +966,7 @@ class ToolAdminControllerIT extends ContainerConfigurationTest {
       BddLogger.given("an existing local tool of the IUT of Rennes with a banner");
       File banner = storedBanner();
       Tool existing = existingTool(RENNES_IUT_UAI, banner);
-
+      administerInstitution(STAFF_EPPN, RENNES_IUT_UAI);
       BddLogger.when("calling DELETE " + LOCAL_PATH + "/{toolId}/banner");
       deleteAsStaff(
               LOCAL_PATH + "/" + existing.getId() + "/banner",
@@ -1076,6 +1082,8 @@ class ToolAdminControllerIT extends ContainerConfigurationTest {
       File banner = storedBanner();
       Tool local = existingTool(RENNES_IUT_UAI, banner);
       Tool regional = existingTool(RENNES_UAI);
+
+      administerInstitution(STAFF_EPPN, RENNES_UAI);
 
       BddLogger.when("calling DELETE " + LOCAL_PATH + " with the ids of both tools");
       deleteAsStaff(

@@ -19,6 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import fr.avenirsesr.portfolio.backoffice.ContainerConfigurationTest;
+import fr.avenirsesr.portfolio.backoffice.common.InstitutionAdministratorTestHelper;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.input.ExternalUserAffiliationService;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.CofolioProfile;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.repository.ExternalUserRepository;
@@ -77,9 +78,8 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
   @Autowired private ExternalUserRepository externalUserRepository;
   @Autowired private InstitutionRepository institutionRepository;
   @Autowired private GroupRepository groupRepository;
-
   @Autowired private ExternalUserAffiliationService externalUserAffiliationService;
-
+  @Autowired private InstitutionAdministratorTestHelper administratorHelper;
   @MockitoBean private AvenirsApiClient avenirsApiClient;
   @MockitoBean private AvenirsSecurityClient avenirsSecurityClient;
 
@@ -106,12 +106,16 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
     return groupRepository.findByIdSISco(idSISco).orElseThrow().getId();
   }
 
+  private void administerInstitution(String staffEppn, String institutionUai) {
+    administratorHelper.administerInstitution(staffEppn, institutionUai);
+  }
+
   /**
    * Scopes the staff to the seeded program, which covers the option and the student group below it.
    * Rolled back with the test, so the other ones keep seeing a staff without any group.
    */
   private void affiliateStaffToSeededProgram() {
-    externalUserAffiliationService.addAffiliation(
+    administratorHelper.addAffiliation(
         externalUserIdOf(STAFF_EPPN),
         institutionIdOf(SEEDED_RENNES_UAI),
         groupIdOf(SEEDED_PROGRAM_ID_SI_SCO),
@@ -120,7 +124,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
 
   /** Binds the seeded student to the program too, on top of Groupe A two levels below it. */
   private void affiliateStudentToSeededProgram() {
-    externalUserAffiliationService.addAffiliation(
+    administratorHelper.addAffiliation(
         externalUserIdOf(SEEDED_STUDENT_EPPN),
         institutionIdOf(SEEDED_RENNES_UAI),
         groupIdOf(SEEDED_PROGRAM_ID_SI_SCO),
@@ -128,7 +132,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
   }
 
   private void affiliateStaffToSeededBordeaux() {
-    externalUserAffiliationService.addAffiliation(
+    administratorHelper.addAffiliation(
         externalUserIdOf(STAFF_EPPN),
         institutionIdOf(SEEDED_BORDEAUX_UAI),
         null,
@@ -161,7 +165,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
       BddLogger.given(
           "the seeded affiliations of the staff institution, the first last name alphabetically"
               + " being AMU");
-
+      administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       BddLogger.when("calling GET /back-office/external-users/affiliations");
       mockMvc
           .perform(asStaffUser(get(BASE_PATH), STAFF_EPPN).accept(MediaType.APPLICATION_JSON))
@@ -210,7 +214,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
     void thenItShouldReturnTheSameUsersAsTheStaffInstitution_whenNoInstitutionNorGroupIsFiltered()
         throws Exception {
       BddLogger.given("a staff affiliated to Rennes only");
-
+      administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       BddLogger.when(
           "calling GET /back-office/external-users/affiliations with and without the institution");
       mockMvc
@@ -252,6 +256,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
     void thenItShouldNotNarrowTheGroups_whenOnlyTheInstitutionIsFiltered() throws Exception {
       BddLogger.given("a staff affiliated to Rennes and to a seeded program");
       affiliateStaffToSeededProgram();
+      administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       String rennesId = institutionIdOf(SEEDED_RENNES_UAI).toString();
       String programId = groupIdOf(SEEDED_PROGRAM_ID_SI_SCO).toString();
 
@@ -285,6 +290,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
         throws Exception {
       BddLogger.given("a staff affiliated to Rennes and to a seeded program");
       affiliateStaffToSeededProgram();
+      administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       String rennesId = institutionIdOf(SEEDED_RENNES_UAI).toString();
       String groupId = groupIdOf(SEEDED_STUDENT_GROUP_ID_SI_SCO).toString();
 
@@ -320,7 +326,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
           .perform(
               asStaffUser(get(BASE_PATH), SEEDED_STUDENT_EPPN).accept(MediaType.APPLICATION_JSON))
           .andExpect(status().isOk())
-          .andExpect(jsonPath("$.data", hasSize(8)));
+          .andExpect(jsonPath("$.data", hasSize(0)));
 
       BddLogger.then("it should return the default page, as no scope is defined for that user");
     }
@@ -330,7 +336,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
       BddLogger.given(
           "a student affiliated to two institutions and to a student group of each of them");
       affiliateStaffToSeededProgram();
-
+      administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       BddLogger.when("calling GET /back-office/external-users/affiliations filtered by group");
       mockMvc
           .perform(
@@ -363,7 +369,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
     @Test
     void thenItShouldReturnMatchingAffiliations_whenSearchingByLastName() throws Exception {
       BddLogger.given("two seeded users sharing the Tessier last name");
-
+      administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       BddLogger.when("calling GET /back-office/external-users/affiliations with a keyword");
       mockMvc
           .perform(
@@ -382,7 +388,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
     @Test
     void thenItShouldReturnMatchingAffiliations_whenSearchingByFirstName() throws Exception {
       BddLogger.given("two seeded users sharing the Lucas first name");
-
+      administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       BddLogger.when("calling GET /back-office/external-users/affiliations with a keyword");
       mockMvc
           .perform(
@@ -402,7 +408,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
       BddLogger.given("the email of the seeded student, shared by both Lucas Tessier accounts");
       String email =
           externalUserRepository.findByEppn(SEEDED_STUDENT_EPPN).orElseThrow().getEmail();
-
+      administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       BddLogger.when("calling GET /back-office/external-users/affiliations with it in upper case");
       mockMvc
           .perform(
@@ -443,7 +449,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
     @Test
     void thenItShouldReturnOnlyStaffAffiliations_whenFilteringByCategory() throws Exception {
       BddLogger.given("the seeded affiliations, holding both staff and student ones");
-
+      administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       BddLogger.when("calling GET /back-office/external-users/affiliations filtered by category");
       mockMvc
           .perform(
@@ -463,7 +469,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
     void thenItShouldReturnOnlyTheAffiliationsOfThatInstitution_whenFilteringByInstitution()
         throws Exception {
       BddLogger.given("the seeded affiliations, spread over two institutions");
-
+      administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       BddLogger.when(
           "calling GET /back-office/external-users/affiliations filtered by institution");
       mockMvc
@@ -484,7 +490,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
     void thenItShouldReturnOnlyTheAffiliationsOfThatGroup_whenFilteringByGroup() throws Exception {
       BddLogger.given("the seeded affiliations, some of them bound to no group at all");
       affiliateStaffToSeededProgram();
-
+      administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       BddLogger.when("calling GET /back-office/external-users/affiliations filtered by group");
       mockMvc
           .perform(
@@ -508,7 +514,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
           "a student bound to Groupe A, two levels below the program the staff is affiliated to,"
               + " but not to the program itself");
       affiliateStaffToSeededProgram();
-
+      administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       BddLogger.when(
           "calling GET /back-office/external-users/affiliations filtered by the program");
       mockMvc
@@ -534,6 +540,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
       BddLogger.given("a student bound both to the program and to Groupe A below it");
       affiliateStaffToSeededProgram();
       affiliateStudentToSeededProgram();
+      administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       String studentId = externalUserIdOf(SEEDED_STUDENT_EPPN).toString();
 
       BddLogger.when(
@@ -557,6 +564,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
               + " the program");
       affiliateStaffToSeededProgram();
       affiliateStudentToSeededProgram();
+      administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       UUID programId = groupIdOf(SEEDED_PROGRAM_ID_SI_SCO);
       int programUsersCount =
           externalUserAffiliationService
@@ -580,7 +588,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
     @Test
     void thenItShouldCumulateTheFilters_whenSearchingAndFilteringAtOnce() throws Exception {
       BddLogger.given("a Tessier user holding staff affiliations and another holding student ones");
-
+      administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       BddLogger.when(
           "calling GET /back-office/external-users/affiliations with keyword and filter");
       mockMvc
@@ -600,7 +608,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
     @Test
     void thenItShouldReturnTheRequestedPage_whenPaginating() throws Exception {
       BddLogger.given("two seeded users matching the Tessier keyword");
-
+      administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       BddLogger.when(
           "calling GET /back-office/external-users/affiliations with a page size of one");
       mockMvc
@@ -626,6 +634,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
       BddLogger.given("a Tessier user who logged in to Cofolio and uploaded a profile picture");
       affiliateStaffToSeededProgram();
       UUID profilePictureId = UUID.randomUUID();
+      administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       when(avenirsApiClient.findByEppns(any()))
           .thenReturn(
               Map.of(
@@ -657,6 +666,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
         throws Exception {
       BddLogger.given("a Tessier student who logged in to Cofolio, the others never did");
       affiliateStaffToSeededProgram();
+      administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       when(avenirsApiClient.findByEppns(any()))
           .thenReturn(
               Map.of(
@@ -688,6 +698,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
     void thenItShouldReportNoPicture_whenTheUserConnectedWithoutUploadingOne() throws Exception {
       BddLogger.given("a Tessier user who logged in to Cofolio without uploading a picture");
       affiliateStaffToSeededProgram();
+      administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       when(avenirsApiClient.findByEppns(any()))
           .thenReturn(
               Map.of(
@@ -716,7 +727,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
     @Test
     void thenItShouldReportNoConnection_whenTheApiKnowsNothingOfTheUser() throws Exception {
       BddLogger.given("users the portfolio api reports nothing for");
-
+      administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       BddLogger.when("calling GET /back-office/external-users/affiliations");
       mockMvc
           .perform(
@@ -807,6 +818,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
       BddLogger.given("a student of Rennes and Bordeaux, seen by a staff of Rennes");
       UUID externalUserId = externalUserIdOf(SEEDED_STUDENT_EPPN);
       UUID profilePictureId = UUID.randomUUID();
+      administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       when(avenirsApiClient.findByEppns(any()))
           .thenReturn(
               Map.of(
@@ -846,6 +858,8 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
     void thenItShouldReturnEveryInstitutionOfTheStaffScopeWithItsGroups() throws Exception {
       BddLogger.given("a student of Rennes and Bordeaux, seen by a staff of both");
       affiliateStaffToSeededBordeaux();
+      administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
+      administerInstitution(STAFF_EPPN, SEEDED_BORDEAUX_UAI);
       UUID externalUserId = externalUserIdOf(SEEDED_STUDENT_EPPN);
 
       BddLogger.when("calling GET /back-office/external-users/{externalUserId}/detail");
@@ -876,6 +890,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
         throws Exception {
       BddLogger.given("a student of Rennes and Bordeaux, seen by a staff of both");
       affiliateStaffToSeededBordeaux();
+      administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       UUID externalUserId = externalUserIdOf(SEEDED_STUDENT_EPPN);
 
       BddLogger.when(
@@ -970,7 +985,7 @@ class ExternalUserAffiliationQueryControllerIT extends ContainerConfigurationTes
       UUID externalUserId = externalUserIdOf(SEEDED_STUDENT_EPPN);
       when(avenirsSecurityClient.findRolesByLogin(SEEDED_STUDENT_EPPN))
           .thenReturn(Set.of(ERole.ROLE_STUDENT, ERole.ROLE_STAFF));
-
+      administerInstitution(STAFF_EPPN, SEEDED_RENNES_UAI);
       BddLogger.when(
           "calling GET /back-office/external-users/{externalUserId}/global-authorization");
       mockMvc

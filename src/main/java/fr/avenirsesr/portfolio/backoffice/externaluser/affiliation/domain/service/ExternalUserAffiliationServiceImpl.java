@@ -27,6 +27,7 @@ import fr.avenirsesr.portfolio.backoffice.group.domain.port.input.GroupService;
 import fr.avenirsesr.portfolio.backoffice.group.domain.port.output.repository.GroupRepository;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.exception.InstitutionNotFoundException;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
+import fr.avenirsesr.portfolio.backoffice.institution.domain.port.input.InstitutionAdministratorService;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.input.InstitutionService;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
 import fr.avenirsesr.portfolio.backoffice.shared.domain.port.input.service.LoggedInExternalUserService;
@@ -73,18 +74,21 @@ public class ExternalUserAffiliationServiceImpl implements ExternalUserAffiliati
   private final LoggedInExternalUserService loggedInExternalUserService;
   private final AvenirsSecurityClient avenirsSecurityClient;
   private final AvenirsApiClient avenirsApiClient;
+  private final InstitutionAdministratorService institutionAdministratorService;
 
-  @Override
-  public ExternalUserAffiliation addAffiliation(
+  private ExternalUserAffiliation addAffiliationInternal(
       UUID externalUserId, UUID institutionId, UUID groupId, EUserCategory category) {
+
     ExternalUser externalUser =
         externalUserRepository
             .findById(externalUserId)
             .orElseThrow(ExternalUserNotFoundException::new);
+
     Institution institution =
         institutionRepository
             .findById(institutionId)
             .orElseThrow(InstitutionNotFoundException::new);
+
     Group group =
         groupId != null
             ? groupRepository.findById(groupId).orElseThrow(GroupNotFoundException::new)
@@ -94,12 +98,39 @@ public class ExternalUserAffiliationServiceImpl implements ExternalUserAffiliati
   }
 
   @Override
+  public ExternalUserAffiliation addAffiliation(
+      UUID externalUserId, UUID institutionId, UUID groupId, EUserCategory category) {
+    institutionAdministratorService.requireAdministered(List.of(institutionId));
+
+    return addAffiliationInternal(externalUserId, institutionId, groupId, category);
+  }
+
+  public ExternalUserAffiliation addAffiliationFromProvisioning(
+      UUID externalUserId, UUID institutionId, UUID groupId, EUserCategory category) {
+
+    return addAffiliationInternal(externalUserId, institutionId, groupId, category);
+  }
+
+  private ExternalUserAffiliation findAffiliation(UUID externalUserId, UUID affiliationId) {
+    return externalUserAffiliationRepository
+        .findById(affiliationId)
+        .filter(a -> a.getExternalUser().getId().equals(externalUserId))
+        .orElseThrow(ExternalUserAffiliationNotFoundException::new);
+  }
+
+  @Override
   public void removeAffiliation(UUID externalUserId, UUID affiliationId) {
-    ExternalUserAffiliation affiliation =
-        externalUserAffiliationRepository
-            .findById(affiliationId)
-            .filter(a -> a.getExternalUser().getId().equals(externalUserId))
-            .orElseThrow(ExternalUserAffiliationNotFoundException::new);
+    ExternalUserAffiliation affiliation = findAffiliation(externalUserId, affiliationId);
+
+    institutionAdministratorService.requireAdministered(
+        List.of(affiliation.getInstitution().getId()));
+
+    externalUserAffiliationRepository.removeFromDatabase(affiliation);
+  }
+
+  @Override
+  public void removeAffiliationForProvisioning(UUID externalUserId, UUID affiliationId) {
+    ExternalUserAffiliation affiliation = findAffiliation(externalUserId, affiliationId);
 
     externalUserAffiliationRepository.removeFromDatabase(affiliation);
   }
@@ -117,7 +148,7 @@ public class ExternalUserAffiliationServiceImpl implements ExternalUserAffiliati
         externalUserRepository
             .findById(externalUserId)
             .orElseThrow(ExternalUserNotFoundException::new);
-    requireStaffAccess(institutionIds, null);
+    requireAdministered(institutionIds, null);
 
     List<UUID> scopedInstitutionIds = scopedInstitutionIds(institutionIds);
     AffiliatedExternalUser affiliatedExternalUser =
@@ -154,9 +185,15 @@ public class ExternalUserAffiliationServiceImpl implements ExternalUserAffiliati
       List<UUID> groupIds,
       List<EUniverse> cofolioUniverses,
       PageCriteria pageCriteria) {
-    requireStaffAccess(institutionIds, groupIds);
+
+    requireAdministered(institutionIds, groupIds);
 
     List<UUID> scopedInstitutionIds = scopedInstitutionIds(institutionIds);
+
+    if (scopedInstitutionIds.isEmpty()) {
+      return new PagedResult<>(
+          List.of(), new PageInfo(pageCriteria.page(), pageCriteria.pageSize(), 0));
+    }
 
     if (isEmpty(cofolioUniverses)) {
       return findPage(keyword, categories, scopedInstitutionIds, groupIds, pageCriteria);
@@ -275,27 +312,29 @@ public class ExternalUserAffiliationServiceImpl implements ExternalUserAffiliati
         .toList();
   }
 
-  private void requireStaffAccess(List<UUID> institutionIds, List<UUID> groupIds) {
+  private void requireAdministered(List<UUID> institutionIds, List<UUID> groupIds) {
     if (isEmpty(institutionIds) && isEmpty(groupIds)) {
       return;
     }
 
-    ExternalUser staff = loggedInExternalUserService.getLoggedInExternalUser();
-    if (!staffHasAccess(staff.getEppn(), institutionIds, groupIds)) {
-      log.warn(
-          "Staff {} is not affiliated to every filtered institution {} and group {}",
-          staff.getId(),
-          institutionIds,
-          groupIds);
-      throw new UserNotAuthorizedException(
-          "The filtered institutions and groups must be ones the user is affiliated to");
+    List<UUID> targetInstitutionIds = new ArrayList<>();
+
+    if (!isEmpty(institutionIds)) {
+      targetInstitutionIds.addAll(institutionIds);
     }
+    if (!isEmpty(groupIds)) {
+      groupIds.stream()
+          .map(
+              groupId -> groupRepository.findById(groupId).orElseThrow(GroupNotFoundException::new))
+          .map(group -> group.getInstitution().getId())
+          .forEach(targetInstitutionIds::add);
+    }
+    institutionAdministratorService.requireAdministered(targetInstitutionIds);
   }
 
   private List<UUID> scopedInstitutionIds(List<UUID> institutionIds) {
     return isEmpty(institutionIds)
-        ? institutionIdsOf(
-            loggedInExternalUserService.getLoggedInExternalUser().getId(), EUserCategory.STAFF)
+        ? institutionAdministratorService.administeredInstitutionIds()
         : institutionIds;
   }
 

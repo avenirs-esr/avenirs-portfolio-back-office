@@ -7,4 +7,8 @@ import java.util.UUID;
 public interface InstitutionAdministratorService {
 
   List<Institution> designate(UUID userId, List<UUID> institutionIds);
+
+  List<UUID> administeredInstitutionIds();
+
+  void requireAdministered(List<UUID> institutionIds);
 }

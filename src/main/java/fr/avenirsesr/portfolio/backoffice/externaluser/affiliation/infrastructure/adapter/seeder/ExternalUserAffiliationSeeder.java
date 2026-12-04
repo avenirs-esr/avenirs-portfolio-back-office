@@ -1,7 +1,9 @@
 package fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.infrastructure.adapter.seeder;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.ExternalUserAffiliation;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.input.ExternalUserAffiliationService;
+import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.output.repository.ExternalUserAffiliationRepository;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.infrastructure.adapter.seeder.data.ExternalUserAffiliationCreationData;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.ExternalUser;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.repository.ExternalUserRepository;
@@ -9,6 +11,7 @@ import fr.avenirsesr.portfolio.backoffice.group.domain.exception.GroupNotFoundEx
 import fr.avenirsesr.portfolio.backoffice.group.domain.model.Group;
 import fr.avenirsesr.portfolio.backoffice.group.domain.port.output.repository.GroupRepository;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.exception.InstitutionNotFoundException;
+import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.seeder.domain.port.output.SharedDataGenerator;
@@ -41,9 +44,39 @@ public class ExternalUserAffiliationSeeder {
   private final ExternalUserRepository externalUserRepository;
   private final InstitutionRepository institutionRepository;
   private final GroupRepository groupRepository;
+  private final ExternalUserAffiliationRepository externalUserAffiliationRepository;
 
   @Value("${seeder.source}")
   private ESeederSource seederSource;
+
+  private ExternalUserAffiliation addAffiliation(
+      UUID externalUserId, UUID institutionId, UUID groupId, EUserCategory category) {
+
+    ExternalUser externalUser =
+        externalUserRepository
+            .findById(externalUserId)
+            .orElseThrow(ExternalUserNotFoundException::new);
+
+    Institution institution =
+        institutionRepository
+            .findById(institutionId)
+            .orElseThrow(InstitutionNotFoundException::new);
+
+    Group group =
+        groupId != null
+            ? groupRepository.findById(groupId).orElseThrow(GroupNotFoundException::new)
+            : null;
+
+    UUID resolvedGroupId = group != null ? group.getId() : null;
+
+    return externalUserAffiliationRepository
+        .findByExternalUserIdAndInstitutionIdAndGroupIdAndCategory(
+            externalUser.getId(), institution.getId(), resolvedGroupId, category)
+        .orElseGet(
+            () ->
+                externalUserAffiliationRepository.save(
+                    ExternalUserAffiliation.create(externalUser, institution, group, category)));
+  }
 
   @Transactional
   public void seed(
@@ -71,14 +104,13 @@ public class ExternalUserAffiliationSeeder {
       UUID externalUserId = resolveExternalUserId(data.eppn());
 
       for (String institutionUAI : data.institutionUAIs()) {
-        externalUserAffiliationService.addAffiliation(
-            externalUserId, resolveInstitutionId(institutionUAI), null, data.category());
+        addAffiliation(externalUserId, resolveInstitutionId(institutionUAI), null, data.category());
         count++;
       }
 
       for (String groupIdSISco : data.groupIdSIScos()) {
         Group group = resolveGroup(groupIdSISco);
-        externalUserAffiliationService.addAffiliation(
+        addAffiliation(
             externalUserId, group.getInstitution().getId(), group.getId(), data.category());
         count++;
       }
