@@ -17,9 +17,11 @@ import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.error.domain.exception.FieldValidationException;
 import fr.avenirsesr.portfolio.common.error.domain.model.enums.EErrorCode;
 import fr.avenirsesr.portfolio.common.institution.domain.model.enums.EInstitutionType;
+import fr.avenirsesr.portfolio.common.security.domain.exception.UserNotAuthorizedException;
 import fr.avenirsesr.portfolio.common.user.domain.exceptions.ExternalUserNotFoundException;
 import fr.avenirsesr.portfolio.common.validation.domain.utils.FieldValidationUtils;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -77,6 +79,38 @@ public class InstitutionAdministratorServiceImpl implements InstitutionAdministr
             .distinct()
             .toList();
     return administeredInstitutions(administeredIds);
+  }
+
+  @Override
+  public List<UUID> administeredInstitutionIds() {
+    UUID userId = loggedInExternalUserService.getLoggedInExternalUser().getId();
+
+    Set<UUID> accessibleIds =
+        new LinkedHashSet<>(institutionAdministratorRepository.findInstitutionIdsByUser(userId));
+
+    if (accessibleIds.isEmpty()) {
+      return List.of();
+    }
+
+    List<UUID> currentLevelIds = List.copyOf(accessibleIds);
+
+    while (!currentLevelIds.isEmpty()) {
+      currentLevelIds =
+          institutionRepository.findAllByParentIds(currentLevelIds).stream()
+              .map(Institution::getId)
+              .filter(accessibleIds::add)
+              .toList();
+    }
+
+    return List.copyOf(accessibleIds);
+  }
+
+  @Override
+  public void requireAdministered(List<UUID> institutionIds) {
+    Set<UUID> scope = new HashSet<>(administeredInstitutionIds());
+    if (scope.isEmpty() || !scope.containsAll(institutionIds)) {
+      throw new UserNotAuthorizedException();
+    }
   }
 
   private void requireStaff(ExternalUser user) {

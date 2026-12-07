@@ -6,6 +6,7 @@ import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.servic
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.repository.ExternalUserRepository;
 import fr.avenirsesr.portfolio.backoffice.group.domain.port.input.GroupService;
 import fr.avenirsesr.portfolio.backoffice.group.domain.port.output.repository.GroupRepository;
+import fr.avenirsesr.portfolio.backoffice.institution.domain.port.input.InstitutionAdministratorService;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.input.InstitutionService;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
 import fr.avenirsesr.portfolio.backoffice.shared.domain.port.input.service.LoggedInExternalUserService;
@@ -27,6 +28,7 @@ public class ExternalUserAffiliationServiceConfig {
   private final LoggedInExternalUserService loggedInExternalUserService;
   private final AvenirsSecurityClient avenirsSecurityClient;
   private final AvenirsApiClient avenirsApiClient;
+  private final InstitutionAdministratorService institutionAdministratorService;
 
   @Bean
   public ExternalUserAffiliationService externalUserAffiliationService() {
@@ -40,6 +42,7 @@ public class ExternalUserAffiliationServiceConfig {
             groupService,
             loggedInExternalUserService,
             avenirsSecurityClient,
-            avenirsApiClient));
+            avenirsApiClient,
+            institutionAdministratorService));
   }
 }

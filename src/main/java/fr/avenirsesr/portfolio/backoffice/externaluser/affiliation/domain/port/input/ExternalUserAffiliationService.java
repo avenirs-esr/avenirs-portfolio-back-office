@@ -24,7 +24,12 @@ public interface ExternalUserAffiliationService {
   ExternalUserAffiliation addAffiliation(
       UUID externalUserId, UUID institutionId, UUID groupId, EUserCategory category);
 
+  ExternalUserAffiliation addAffiliationFromProvisioning(
+      UUID externalUserId, UUID institutionId, UUID groupId, EUserCategory category);
+
   void removeAffiliation(UUID externalUserId, UUID affiliationId);
+
+  void removeAffiliationForProvisioning(UUID externalUserId, UUID affiliationId);
 
   List<ExternalUserAffiliation> getAffiliations(UUID externalUserId);
 

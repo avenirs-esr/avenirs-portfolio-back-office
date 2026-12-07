@@ -40,8 +40,22 @@ public class TransactionalExternalUserAffiliationService implements ExternalUser
 
   @Override
   @Transactional
+  public ExternalUserAffiliation addAffiliationFromProvisioning(
+      UUID externalUserId, UUID institutionId, UUID groupId, EUserCategory category) {
+    return delegate.addAffiliationFromProvisioning(
+        externalUserId, institutionId, groupId, category);
+  }
+
+  @Override
+  @Transactional
   public void removeAffiliation(UUID externalUserId, UUID affiliationId) {
     delegate.removeAffiliation(externalUserId, affiliationId);
+  }
+
+  @Override
+  @Transactional
+  public void removeAffiliationForProvisioning(UUID externalUserId, UUID affiliationId) {
+    delegate.removeAffiliationForProvisioning(externalUserId, affiliationId);
   }
 
   @Override
