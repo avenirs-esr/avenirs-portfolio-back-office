@@ -326,245 +326,246 @@ public class ExternalUserAffiliationServiceImpl implements ExternalUserAffiliati
 <span class="pc bpc" id="L326" title="1 of 2 branches missed.">      if (groups.size() != groupIds.stream().distinct().count()) {</span>
 <span class="nc" id="L327">        throw new GroupNotFoundException();</span>
       }
-<span class="fc" id="L329">      groups.forEach(group -&gt; targetInstitutionIds.add(group.getInstitution().getId()));</span>
+<span class="fc" id="L329">      targetInstitutionIds.addAll(</span>
+<span class="fc" id="L330">          groups.stream().map(group -&gt; group.getInstitution().getId()).toList());</span>
     }
-<span class="fc" id="L331">    institutionAdministratorService.requireAdministered(targetInstitutionIds);</span>
-<span class="fc" id="L332">  }</span>
+<span class="fc" id="L332">    institutionAdministratorService.requireAdministered(targetInstitutionIds);</span>
+<span class="fc" id="L333">  }</span>
 
   private List&lt;UUID&gt; scopedInstitutionIds(List&lt;UUID&gt; institutionIds) {
-<span class="fc bfc" id="L335" title="All 2 branches covered.">    return isEmpty(institutionIds)</span>
-<span class="fc" id="L336">        ? institutionAdministratorService.administeredInstitutionIds()</span>
-<span class="fc" id="L337">        : institutionIds;</span>
+<span class="fc bfc" id="L336" title="All 2 branches covered.">    return isEmpty(institutionIds)</span>
+<span class="fc" id="L337">        ? institutionAdministratorService.administeredInstitutionIds()</span>
+<span class="fc" id="L338">        : institutionIds;</span>
   }
 
   @Override
   public Map&lt;UUID, Integer&gt; countExternalUsersByGroupIdsWithSubGroups(List&lt;UUID&gt; groupIds) {
-<span class="fc" id="L342">    return externalUserRepository.countAllByGroupIdsWithSubGroups(groupIds);</span>
+<span class="fc" id="L343">    return externalUserRepository.countAllByGroupIdsWithSubGroups(groupIds);</span>
   }
 
   @Override
   public ExternalUserAffiliationImportSummary createAll(
       List&lt;ExternalUserAffiliationData&gt; affiliations) {
-<span class="fc" id="L348">    List&lt;ExternalUserAffiliation&gt; created = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L349">    List&lt;ExternalUserAffiliation&gt; existing = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L350">    List&lt;ExternalUserAffiliationImportFailure&gt; failed = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L349">    List&lt;ExternalUserAffiliation&gt; created = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L350">    List&lt;ExternalUserAffiliation&gt; existing = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L351">    List&lt;ExternalUserAffiliationImportFailure&gt; failed = new ArrayList&lt;&gt;();</span>
 
-<span class="fc bfc" id="L352" title="All 2 branches covered.">    for (ExternalUserAffiliationData data : affiliations) {</span>
+<span class="fc bfc" id="L353" title="All 2 branches covered.">    for (ExternalUserAffiliationData data : affiliations) {</span>
       try {
-<span class="fc" id="L354">        UpsertResult result = upsertByNaturalKeys(data);</span>
-<span class="fc bfc" id="L355" title="All 2 branches covered.">        if (result.created()) {</span>
-<span class="fc" id="L356">          created.add(result.affiliation());</span>
+<span class="fc" id="L355">        UpsertResult result = upsertByNaturalKeys(data);</span>
+<span class="fc bfc" id="L356" title="All 2 branches covered.">        if (result.created()) {</span>
+<span class="fc" id="L357">          created.add(result.affiliation());</span>
         } else {
-<span class="fc" id="L358">          existing.add(result.affiliation());</span>
+<span class="fc" id="L359">          existing.add(result.affiliation());</span>
         }
-<span class="fc" id="L360">      } catch (BusinessException e) {</span>
-<span class="fc" id="L361">        log.warn(</span>
+<span class="fc" id="L361">      } catch (BusinessException e) {</span>
+<span class="fc" id="L362">        log.warn(</span>
             &quot;Failed to import affiliation for eppn {} / institution {} / group {} / category {}:&quot;
                 + &quot; {}&quot;,
-<span class="fc" id="L364">            data.eppn(),</span>
-<span class="fc" id="L365">            data.institutionUAI(),</span>
-<span class="fc" id="L366">            data.groupIdSISco(),</span>
-<span class="fc" id="L367">            data.category(),</span>
-<span class="fc" id="L368">            e.getMessage());</span>
-<span class="fc" id="L369">        failed.add(</span>
+<span class="fc" id="L365">            data.eppn(),</span>
+<span class="fc" id="L366">            data.institutionUAI(),</span>
+<span class="fc" id="L367">            data.groupIdSISco(),</span>
+<span class="fc" id="L368">            data.category(),</span>
+<span class="fc" id="L369">            e.getMessage());</span>
+<span class="fc" id="L370">        failed.add(</span>
             new ExternalUserAffiliationImportFailure(
-<span class="fc" id="L371">                data.eppn(),</span>
-<span class="fc" id="L372">                data.institutionUAI(),</span>
-<span class="fc" id="L373">                data.groupIdSISco(),</span>
-<span class="fc" id="L374">                data.category(),</span>
-<span class="fc" id="L375">                e.getMessage()));</span>
-<span class="fc" id="L376">      }</span>
-<span class="fc" id="L377">    }</span>
+<span class="fc" id="L372">                data.eppn(),</span>
+<span class="fc" id="L373">                data.institutionUAI(),</span>
+<span class="fc" id="L374">                data.groupIdSISco(),</span>
+<span class="fc" id="L375">                data.category(),</span>
+<span class="fc" id="L376">                e.getMessage()));</span>
+<span class="fc" id="L377">      }</span>
+<span class="fc" id="L378">    }</span>
 
-<span class="fc" id="L379">    return new ExternalUserAffiliationImportSummary(created, existing, failed);</span>
+<span class="fc" id="L380">    return new ExternalUserAffiliationImportSummary(created, existing, failed);</span>
   }
 
   @Override
   public boolean isAffiliated(ExternalUser externalUser, UUID institutionId) {
-<span class="pc bpc" id="L384" title="1 of 4 branches missed.">    if (externalUser == null || institutionId == null) {</span>
-<span class="fc" id="L385">      return false;</span>
+<span class="pc bpc" id="L385" title="1 of 4 branches missed.">    if (externalUser == null || institutionId == null) {</span>
+<span class="fc" id="L386">      return false;</span>
     }
 
-<span class="fc" id="L388">    return externalUserAffiliationRepository.findAllByExternalUserId(externalUser.getId()).stream()</span>
-<span class="fc" id="L389">        .map(ExternalUserAffiliation::getInstitution)</span>
-<span class="fc" id="L390">        .anyMatch(institution -&gt; institutionId.equals(institution.getId()));</span>
+<span class="fc" id="L389">    return externalUserAffiliationRepository.findAllByExternalUserId(externalUser.getId()).stream()</span>
+<span class="fc" id="L390">        .map(ExternalUserAffiliation::getInstitution)</span>
+<span class="fc" id="L391">        .anyMatch(institution -&gt; institutionId.equals(institution.getId()));</span>
   }
 
   @Override
   public boolean staffHasAccess(
       String eppn, List&lt;UUID&gt; targetInstitutionIds, List&lt;UUID&gt; targetGroupIds) {
-<span class="fc" id="L396">    ExternalUser externalUser = findExternalUserByEppn(eppn);</span>
+<span class="fc" id="L397">    ExternalUser externalUser = findExternalUserByEppn(eppn);</span>
 
-<span class="fc" id="L398">    boolean institutionsOk =</span>
-<span class="fc bfc" id="L399" title="All 2 branches covered.">        isEmpty(targetInstitutionIds)</span>
-<span class="fc bfc" id="L400" title="All 2 branches covered.">            || institutionService.staffHasAccess(</span>
-<span class="fc" id="L401">                institutionIdsOf(externalUser.getId(), EUserCategory.STAFF), targetInstitutionIds);</span>
-<span class="fc" id="L402">    boolean groupsOk =</span>
-<span class="pc bpc" id="L403" title="1 of 2 branches missed.">        isEmpty(targetGroupIds)</span>
-<span class="pc bnc" id="L404" title="All 2 branches missed.">            || groupService.staffHasAccess(</span>
-<span class="nc" id="L405">                groupIdsOf(externalUser.getId(), EUserCategory.STAFF), targetGroupIds);</span>
+<span class="fc" id="L399">    boolean institutionsOk =</span>
+<span class="fc bfc" id="L400" title="All 2 branches covered.">        isEmpty(targetInstitutionIds)</span>
+<span class="fc bfc" id="L401" title="All 2 branches covered.">            || institutionService.staffHasAccess(</span>
+<span class="fc" id="L402">                institutionIdsOf(externalUser.getId(), EUserCategory.STAFF), targetInstitutionIds);</span>
+<span class="fc" id="L403">    boolean groupsOk =</span>
+<span class="pc bpc" id="L404" title="1 of 2 branches missed.">        isEmpty(targetGroupIds)</span>
+<span class="pc bnc" id="L405" title="All 2 branches missed.">            || groupService.staffHasAccess(</span>
+<span class="nc" id="L406">                groupIdsOf(externalUser.getId(), EUserCategory.STAFF), targetGroupIds);</span>
 
-<span class="pc bpc" id="L407" title="1 of 4 branches missed.">    return institutionsOk &amp;&amp; groupsOk;</span>
+<span class="pc bpc" id="L408" title="1 of 4 branches missed.">    return institutionsOk &amp;&amp; groupsOk;</span>
   }
 
   @Override
   public List&lt;UUID&gt; staffAccessibleInstitutionIds(ExternalUser externalUser) {
-<span class="fc" id="L412">    Set&lt;UUID&gt; accessibleIds =</span>
-<span class="fc" id="L413">        new LinkedHashSet&lt;&gt;(institutionIdsOf(externalUser.getId(), EUserCategory.STAFF));</span>
-<span class="fc" id="L414">    List&lt;UUID&gt; currentLevelIds = List.copyOf(accessibleIds);</span>
-<span class="fc bfc" id="L415" title="All 2 branches covered.">    while (!currentLevelIds.isEmpty()) {</span>
-<span class="fc" id="L416">      currentLevelIds =</span>
-<span class="fc" id="L417">          institutionRepository.findAllByParentIds(currentLevelIds).stream()</span>
-<span class="fc" id="L418">              .map(Institution::getId)</span>
-<span class="fc" id="L419">              .filter(accessibleIds::add)</span>
-<span class="fc" id="L420">              .toList();</span>
+<span class="fc" id="L413">    Set&lt;UUID&gt; accessibleIds =</span>
+<span class="fc" id="L414">        new LinkedHashSet&lt;&gt;(institutionIdsOf(externalUser.getId(), EUserCategory.STAFF));</span>
+<span class="fc" id="L415">    List&lt;UUID&gt; currentLevelIds = List.copyOf(accessibleIds);</span>
+<span class="fc bfc" id="L416" title="All 2 branches covered.">    while (!currentLevelIds.isEmpty()) {</span>
+<span class="fc" id="L417">      currentLevelIds =</span>
+<span class="fc" id="L418">          institutionRepository.findAllByParentIds(currentLevelIds).stream()</span>
+<span class="fc" id="L419">              .map(Institution::getId)</span>
+<span class="fc" id="L420">              .filter(accessibleIds::add)</span>
+<span class="fc" id="L421">              .toList();</span>
     }
 
-<span class="fc" id="L423">    return List.copyOf(accessibleIds);</span>
+<span class="fc" id="L424">    return List.copyOf(accessibleIds);</span>
   }
 
   @Override
   public List&lt;UUID&gt; staffAccessibleInstitutionIds(String eppn) {
-<span class="fc" id="L428">    return staffAccessibleInstitutionIds(findExternalUserByEppn(eppn));</span>
+<span class="fc" id="L429">    return staffAccessibleInstitutionIds(findExternalUserByEppn(eppn));</span>
   }
 
   @Override
   public ExternalUserAffiliationScope studentScope(String eppn) {
-<span class="fc" id="L433">    ExternalUser externalUser = findExternalUserByEppn(eppn);</span>
+<span class="fc" id="L434">    ExternalUser externalUser = findExternalUserByEppn(eppn);</span>
 
-<span class="fc" id="L435">    List&lt;UUID&gt; affiliatedInstitutionIds =</span>
-<span class="fc" id="L436">        institutionIdsOf(externalUser.getId(), EUserCategory.STUDENT);</span>
-<span class="fc" id="L437">    List&lt;UUID&gt; affiliatedGroupIds = groupIdsOf(externalUser.getId(), EUserCategory.STUDENT);</span>
+<span class="fc" id="L436">    List&lt;UUID&gt; affiliatedInstitutionIds =</span>
+<span class="fc" id="L437">        institutionIdsOf(externalUser.getId(), EUserCategory.STUDENT);</span>
+<span class="fc" id="L438">    List&lt;UUID&gt; affiliatedGroupIds = groupIdsOf(externalUser.getId(), EUserCategory.STUDENT);</span>
 
-<span class="fc" id="L439">    return new ExternalUserAffiliationScope(</span>
-<span class="fc" id="L440">        institutionService.studentAccessibleIds(affiliatedInstitutionIds),</span>
-<span class="fc" id="L441">        groupService.studentAccessibleIds(affiliatedGroupIds));</span>
+<span class="fc" id="L440">    return new ExternalUserAffiliationScope(</span>
+<span class="fc" id="L441">        institutionService.studentAccessibleIds(affiliatedInstitutionIds),</span>
+<span class="fc" id="L442">        groupService.studentAccessibleIds(affiliatedGroupIds));</span>
   }
 
   @Override
   public StaffAffiliationScope staffScope() {
-<span class="fc" id="L446">    ExternalUser externalUser = loggedInExternalUserService.getLoggedInExternalUser();</span>
+<span class="fc" id="L447">    ExternalUser externalUser = loggedInExternalUserService.getLoggedInExternalUser();</span>
 
-<span class="fc" id="L448">    List&lt;UUID&gt; affiliatedInstitutionIds =</span>
-<span class="fc" id="L449">        institutionIdsOf(externalUser.getId(), EUserCategory.STAFF);</span>
-<span class="fc" id="L450">    List&lt;UUID&gt; affiliatedGroupIds = groupIdsOf(externalUser.getId(), EUserCategory.STAFF);</span>
+<span class="fc" id="L449">    List&lt;UUID&gt; affiliatedInstitutionIds =</span>
+<span class="fc" id="L450">        institutionIdsOf(externalUser.getId(), EUserCategory.STAFF);</span>
+<span class="fc" id="L451">    List&lt;UUID&gt; affiliatedGroupIds = groupIdsOf(externalUser.getId(), EUserCategory.STAFF);</span>
 
-<span class="fc" id="L452">    return new StaffAffiliationScope(</span>
-<span class="fc" id="L453">        institutionRepository.findAllById(affiliatedInstitutionIds).stream()</span>
-<span class="fc" id="L454">            .map(this::toInstitutionItem)</span>
-<span class="fc" id="L455">            .map(root -&gt; toScopeTree(root, this::findScopeInstitutionChildren))</span>
-<span class="fc" id="L456">            .toList(),</span>
-<span class="fc" id="L457">        groupRepository.findAllById(affiliatedGroupIds).stream()</span>
-<span class="fc" id="L458">            .map(this::toGroupItem)</span>
-<span class="fc" id="L459">            .map(root -&gt; toScopeTree(root, this::findGroupChildren))</span>
-<span class="fc" id="L460">            .toList());</span>
+<span class="fc" id="L453">    return new StaffAffiliationScope(</span>
+<span class="fc" id="L454">        institutionRepository.findAllById(affiliatedInstitutionIds).stream()</span>
+<span class="fc" id="L455">            .map(this::toInstitutionItem)</span>
+<span class="fc" id="L456">            .map(root -&gt; toScopeTree(root, this::findScopeInstitutionChildren))</span>
+<span class="fc" id="L457">            .toList(),</span>
+<span class="fc" id="L458">        groupRepository.findAllById(affiliatedGroupIds).stream()</span>
+<span class="fc" id="L459">            .map(this::toGroupItem)</span>
+<span class="fc" id="L460">            .map(root -&gt; toScopeTree(root, this::findGroupChildren))</span>
+<span class="fc" id="L461">            .toList());</span>
   }
 
   @Override
   public StaffAffiliationInstitutionsScope staffScopeInstitutions() {
 
-<span class="fc" id="L466">    List&lt;Institution&gt; institutions =</span>
-<span class="fc" id="L467">        institutionRepository.findAllById(</span>
-<span class="fc" id="L468">            staffAccessibleInstitutionIds(loggedInExternalUserService.getLoggedInExternalUser()));</span>
+<span class="fc" id="L467">    List&lt;Institution&gt; institutions =</span>
+<span class="fc" id="L468">        institutionRepository.findAllById(</span>
+<span class="fc" id="L469">            staffAccessibleInstitutionIds(loggedInExternalUserService.getLoggedInExternalUser()));</span>
 
-<span class="fc" id="L470">    Map&lt;EInstitutionType, List&lt;AffiliationScopeInstitution&gt;&gt; institutionsByType =</span>
-<span class="fc" id="L471">        institutions.stream()</span>
-<span class="fc" id="L472">            .collect(</span>
-<span class="fc" id="L473">                Collectors.groupingBy(</span>
+<span class="fc" id="L471">    Map&lt;EInstitutionType, List&lt;AffiliationScopeInstitution&gt;&gt; institutionsByType =</span>
+<span class="fc" id="L472">        institutions.stream()</span>
+<span class="fc" id="L473">            .collect(</span>
+<span class="fc" id="L474">                Collectors.groupingBy(</span>
                     Institution::getType,
-<span class="fc" id="L475">                    Collectors.mapping(this::toScopeInstitutionItem, Collectors.toList())));</span>
+<span class="fc" id="L476">                    Collectors.mapping(this::toScopeInstitutionItem, Collectors.toList())));</span>
 
-<span class="fc" id="L477">    return new StaffAffiliationInstitutionsScope(</span>
-<span class="fc" id="L478">        institutionsByType.getOrDefault(EInstitutionType.PRIMARY, List.of()),</span>
-<span class="fc" id="L479">        institutionsByType.getOrDefault(EInstitutionType.SECONDARY, List.of()));</span>
+<span class="fc" id="L478">    return new StaffAffiliationInstitutionsScope(</span>
+<span class="fc" id="L479">        institutionsByType.getOrDefault(EInstitutionType.PRIMARY, List.of()),</span>
+<span class="fc" id="L480">        institutionsByType.getOrDefault(EInstitutionType.SECONDARY, List.of()));</span>
   }
 
   @Override
   public PagedResult&lt;ExternalUser&gt; searchStaff(
       String keyword, List&lt;UUID&gt; institutionIds, List&lt;UUID&gt; groupIds, PageCriteria pageCriteria) {
 
-<span class="fc" id="L486">    return externalUserRepository.findAllAffiliated(</span>
-<span class="fc" id="L487">        keyword, List.of(EUserCategory.STAFF), institutionIds, groupIds, pageCriteria);</span>
+<span class="fc" id="L487">    return externalUserRepository.findAllAffiliated(</span>
+<span class="fc" id="L488">        keyword, List.of(EUserCategory.STAFF), institutionIds, groupIds, pageCriteria);</span>
   }
 
   private ExternalUser findExternalUserByEppn(String eppn) {
-<span class="fc" id="L491">    return externalUserRepository.findByEppn(eppn).orElseThrow(ExternalUserNotFoundException::new);</span>
+<span class="fc" id="L492">    return externalUserRepository.findByEppn(eppn).orElseThrow(ExternalUserNotFoundException::new);</span>
   }
 
   private ScopeItem toInstitutionItem(Institution institution) {
-<span class="fc" id="L495">    return new ScopeItem(</span>
-<span class="fc" id="L496">        institution.getId(),</span>
-<span class="fc" id="L497">        institution.getName(),</span>
-<span class="fc" id="L498">        EAffiliationScopeNodeType.valueOf(institution.getType().name()),</span>
-<span class="fc" id="L499">        institution.getParent().map(Institution::getId).orElse(null));</span>
+<span class="fc" id="L496">    return new ScopeItem(</span>
+<span class="fc" id="L497">        institution.getId(),</span>
+<span class="fc" id="L498">        institution.getName(),</span>
+<span class="fc" id="L499">        EAffiliationScopeNodeType.valueOf(institution.getType().name()),</span>
+<span class="fc" id="L500">        institution.getParent().map(Institution::getId).orElse(null));</span>
   }
 
   private AffiliationScopeInstitution toScopeInstitutionItem(Institution institution) {
-<span class="fc" id="L503">    return new AffiliationScopeInstitution(institution.getId(), institution.getName());</span>
+<span class="fc" id="L504">    return new AffiliationScopeInstitution(institution.getId(), institution.getName());</span>
   }
 
   private ScopeItem toGroupItem(Group group) {
-<span class="fc" id="L507">    return new ScopeItem(</span>
-<span class="fc" id="L508">        group.getId(),</span>
-<span class="fc" id="L509">        group.getName(),</span>
-<span class="fc" id="L510">        EAffiliationScopeNodeType.valueOf(group.getType().name()),</span>
-<span class="fc" id="L511">        group.getParent().map(Group::getId).orElse(null));</span>
+<span class="fc" id="L508">    return new ScopeItem(</span>
+<span class="fc" id="L509">        group.getId(),</span>
+<span class="fc" id="L510">        group.getName(),</span>
+<span class="fc" id="L511">        EAffiliationScopeNodeType.valueOf(group.getType().name()),</span>
+<span class="fc" id="L512">        group.getParent().map(Group::getId).orElse(null));</span>
   }
 
   private List&lt;ScopeItem&gt; findScopeInstitutionChildren(Collection&lt;UUID&gt; parentIds) {
-<span class="fc" id="L515">    return institutionRepository.findAllByParentIds(parentIds).stream()</span>
-<span class="fc" id="L516">        .map(this::toInstitutionItem)</span>
-<span class="fc" id="L517">        .toList();</span>
+<span class="fc" id="L516">    return institutionRepository.findAllByParentIds(parentIds).stream()</span>
+<span class="fc" id="L517">        .map(this::toInstitutionItem)</span>
+<span class="fc" id="L518">        .toList();</span>
   }
 
   private List&lt;ScopeItem&gt; findGroupChildren(Collection&lt;UUID&gt; parentIds) {
-<span class="fc" id="L521">    return groupRepository.findAllByParentIds(parentIds).stream().map(this::toGroupItem).toList();</span>
+<span class="fc" id="L522">    return groupRepository.findAllByParentIds(parentIds).stream().map(this::toGroupItem).toList();</span>
   }
 
   private AffiliationScopeNode toScopeTree(
       ScopeItem root, Function&lt;Collection&lt;UUID&gt;, List&lt;ScopeItem&gt;&gt; childrenLoader) {
-<span class="fc" id="L526">    Map&lt;UUID, List&lt;ScopeItem&gt;&gt; childrenByParentId = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L527">    Set&lt;UUID&gt; visited = new HashSet&lt;&gt;(Set.of(root.id()));</span>
-<span class="fc" id="L528">    List&lt;UUID&gt; currentLevelIds = List.of(root.id());</span>
+<span class="fc" id="L527">    Map&lt;UUID, List&lt;ScopeItem&gt;&gt; childrenByParentId = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L528">    Set&lt;UUID&gt; visited = new HashSet&lt;&gt;(Set.of(root.id()));</span>
+<span class="fc" id="L529">    List&lt;UUID&gt; currentLevelIds = List.of(root.id());</span>
 
-<span class="fc bfc" id="L530" title="All 2 branches covered.">    while (!currentLevelIds.isEmpty()) {</span>
-<span class="fc" id="L531">      List&lt;ScopeItem&gt; children =</span>
-<span class="fc" id="L532">          childrenLoader.apply(currentLevelIds).stream()</span>
-<span class="fc" id="L533">              .filter(child -&gt; visited.add(child.id()))</span>
-<span class="fc" id="L534">              .toList();</span>
-<span class="fc" id="L535">      children.forEach(</span>
+<span class="fc bfc" id="L531" title="All 2 branches covered.">    while (!currentLevelIds.isEmpty()) {</span>
+<span class="fc" id="L532">      List&lt;ScopeItem&gt; children =</span>
+<span class="fc" id="L533">          childrenLoader.apply(currentLevelIds).stream()</span>
+<span class="fc" id="L534">              .filter(child -&gt; visited.add(child.id()))</span>
+<span class="fc" id="L535">              .toList();</span>
+<span class="fc" id="L536">      children.forEach(</span>
           child -&gt;
               childrenByParentId
-<span class="fc" id="L538">                  .computeIfAbsent(child.parentId(), k -&gt; new ArrayList&lt;&gt;())</span>
-<span class="fc" id="L539">                  .add(child));</span>
-<span class="fc" id="L540">      currentLevelIds = children.stream().map(ScopeItem::id).toList();</span>
-<span class="fc" id="L541">    }</span>
+<span class="fc" id="L539">                  .computeIfAbsent(child.parentId(), k -&gt; new ArrayList&lt;&gt;())</span>
+<span class="fc" id="L540">                  .add(child));</span>
+<span class="fc" id="L541">      currentLevelIds = children.stream().map(ScopeItem::id).toList();</span>
+<span class="fc" id="L542">    }</span>
 
-<span class="fc" id="L543">    return toScopeNode(root, childrenByParentId);</span>
+<span class="fc" id="L544">    return toScopeNode(root, childrenByParentId);</span>
   }
 
   private AffiliationScopeNode toScopeNode(
       ScopeItem item, Map&lt;UUID, List&lt;ScopeItem&gt;&gt; childrenByParentId) {
-<span class="fc" id="L548">    List&lt;AffiliationScopeNode&gt; children =</span>
-<span class="fc" id="L549">        childrenByParentId.getOrDefault(item.id(), List.of()).stream()</span>
-<span class="fc" id="L550">            .map(child -&gt; toScopeNode(child, childrenByParentId))</span>
-<span class="fc" id="L551">            .toList();</span>
+<span class="fc" id="L549">    List&lt;AffiliationScopeNode&gt; children =</span>
+<span class="fc" id="L550">        childrenByParentId.getOrDefault(item.id(), List.of()).stream()</span>
+<span class="fc" id="L551">            .map(child -&gt; toScopeNode(child, childrenByParentId))</span>
+<span class="fc" id="L552">            .toList();</span>
 
-<span class="fc" id="L553">    return new AffiliationScopeNode(item.id(), item.name(), item.type(), children);</span>
+<span class="fc" id="L554">    return new AffiliationScopeNode(item.id(), item.name(), item.type(), children);</span>
   }
 
-<span class="fc" id="L556">  private record ScopeItem(UUID id, String name, EAffiliationScopeNodeType type, UUID parentId) {}</span>
+<span class="fc" id="L557">  private record ScopeItem(UUID id, String name, EAffiliationScopeNodeType type, UUID parentId) {}</span>
 
   private List&lt;UUID&gt; institutionIdsOf(UUID externalUserId, EUserCategory category) {
-<span class="fc" id="L559">    return externalUserAffiliationRepository.findDistinctInstitutionIds(externalUserId, category);</span>
+<span class="fc" id="L560">    return externalUserAffiliationRepository.findDistinctInstitutionIds(externalUserId, category);</span>
   }
 
   private List&lt;UUID&gt; groupIdsOf(UUID externalUserId, EUserCategory category) {
-<span class="fc" id="L563">    return externalUserAffiliationRepository.findDistinctGroupIds(externalUserId, category);</span>
+<span class="fc" id="L564">    return externalUserAffiliationRepository.findDistinctGroupIds(externalUserId, category);</span>
   }
 
   private static boolean isEmpty(List&lt;?&gt; values) {
-<span class="fc bfc" id="L567" title="All 4 branches covered.">    return values == null || values.isEmpty();</span>
+<span class="fc bfc" id="L568" title="All 4 branches covered.">    return values == null || values.isEmpty();</span>
   }
 
   /**
@@ -572,48 +573,48 @@ public class ExternalUserAffiliationServiceImpl implements ExternalUserAffiliati
    * creates the affiliation.
    */
   private UpsertResult upsertByNaturalKeys(ExternalUserAffiliationData data) {
-<span class="fc" id="L575">    ExternalUser externalUser =</span>
+<span class="fc" id="L576">    ExternalUser externalUser =</span>
         externalUserRepository
-<span class="fc" id="L577">            .findByEppn(data.eppn())</span>
-<span class="fc" id="L578">            .orElseThrow(ExternalUserNotFoundException::new);</span>
-<span class="fc" id="L579">    Institution institution =</span>
+<span class="fc" id="L578">            .findByEppn(data.eppn())</span>
+<span class="fc" id="L579">            .orElseThrow(ExternalUserNotFoundException::new);</span>
+<span class="fc" id="L580">    Institution institution =</span>
         institutionRepository
-<span class="fc" id="L581">            .findByUai(data.institutionUAI())</span>
-<span class="fc" id="L582">            .orElseThrow(InstitutionNotFoundException::new);</span>
+<span class="fc" id="L582">            .findByUai(data.institutionUAI())</span>
+<span class="fc" id="L583">            .orElseThrow(InstitutionNotFoundException::new);</span>
     Group group =
-<span class="fc bfc" id="L584" title="All 2 branches covered.">        data.groupIdSISco() != null</span>
+<span class="fc bfc" id="L585" title="All 2 branches covered.">        data.groupIdSISco() != null</span>
             ? groupRepository
-<span class="fc" id="L586">                .findByIdSISco(data.groupIdSISco())</span>
-<span class="fc" id="L587">                .orElseThrow(GroupNotFoundException::new)</span>
-<span class="fc" id="L588">            : null;</span>
+<span class="fc" id="L587">                .findByIdSISco(data.groupIdSISco())</span>
+<span class="fc" id="L588">                .orElseThrow(GroupNotFoundException::new)</span>
+<span class="fc" id="L589">            : null;</span>
 
-<span class="fc" id="L590">    return findOrCreate(externalUser, institution, group, data.category());</span>
+<span class="fc" id="L591">    return findOrCreate(externalUser, institution, group, data.category());</span>
   }
 
   private UpsertResult findOrCreate(
       ExternalUser externalUser, Institution institution, Group group, EUserCategory category) {
-<span class="fc" id="L595">    requireCategoryAllowed(externalUser, category);</span>
+<span class="fc" id="L596">    requireCategoryAllowed(externalUser, category);</span>
 
-<span class="fc bfc" id="L597" title="All 2 branches covered.">    UUID groupId = group != null ? group.getId() : null;</span>
+<span class="fc bfc" id="L598" title="All 2 branches covered.">    UUID groupId = group != null ? group.getId() : null;</span>
 
-<span class="fc" id="L599">    return externalUserAffiliationRepository</span>
-<span class="fc" id="L600">        .findByExternalUserIdAndInstitutionIdAndGroupIdAndCategory(</span>
-<span class="fc" id="L601">            externalUser.getId(), institution.getId(), groupId, category)</span>
-<span class="fc" id="L602">        .map(affiliation -&gt; new UpsertResult(affiliation, false))</span>
-<span class="fc" id="L603">        .orElseGet(</span>
+<span class="fc" id="L600">    return externalUserAffiliationRepository</span>
+<span class="fc" id="L601">        .findByExternalUserIdAndInstitutionIdAndGroupIdAndCategory(</span>
+<span class="fc" id="L602">            externalUser.getId(), institution.getId(), groupId, category)</span>
+<span class="fc" id="L603">        .map(affiliation -&gt; new UpsertResult(affiliation, false))</span>
+<span class="fc" id="L604">        .orElseGet(</span>
             () -&gt;
-<span class="fc" id="L605">                new UpsertResult(</span>
-<span class="fc" id="L606">                    externalUserAffiliationRepository.save(</span>
-<span class="fc" id="L607">                        ExternalUserAffiliation.create(externalUser, institution, group, category)),</span>
+<span class="fc" id="L606">                new UpsertResult(</span>
+<span class="fc" id="L607">                    externalUserAffiliationRepository.save(</span>
+<span class="fc" id="L608">                        ExternalUserAffiliation.create(externalUser, institution, group, category)),</span>
                     true));
   }
 
   private void requireCategoryAllowed(ExternalUser externalUser, EUserCategory category) {
-<span class="pc bpc" id="L612" title="1 of 4 branches missed.">    if (category == null || !externalUser.getCategories().contains(category)) {</span>
-<span class="fc" id="L613">      throw new ExternalUserAffiliationCategoryNotAllowedException();</span>
+<span class="pc bpc" id="L613" title="1 of 4 branches missed.">    if (category == null || !externalUser.getCategories().contains(category)) {</span>
+<span class="fc" id="L614">      throw new ExternalUserAffiliationCategoryNotAllowedException();</span>
     }
-<span class="fc" id="L615">  }</span>
+<span class="fc" id="L616">  }</span>
 
-<span class="fc" id="L617">  private record UpsertResult(ExternalUserAffiliation affiliation, boolean created) {}</span>
+<span class="fc" id="L618">  private record UpsertResult(ExternalUserAffiliation affiliation, boolean created) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
