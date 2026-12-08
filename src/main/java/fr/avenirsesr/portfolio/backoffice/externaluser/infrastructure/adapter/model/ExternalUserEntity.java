@@ -73,6 +73,9 @@ public class ExternalUserEntity extends AvenirsBaseEntity {
   @Enumerated(EnumType.STRING)
   private EUserStatus status;
 
+  @Column(name = "activated_at")
+  private Instant activatedAt;
+
   private ExternalUserEntity(
       UUID id,
       String eppn,
@@ -84,6 +87,7 @@ public class ExternalUserEntity extends AvenirsBaseEntity {
       String firstName,
       String lastName,
       EUserStatus status,
+      Instant activatedAt,
       Instant createdAt,
       Instant updatedAt) {
     this.setId(id);
@@ -96,6 +100,7 @@ public class ExternalUserEntity extends AvenirsBaseEntity {
     this.firstName = firstName;
     this.lastName = lastName;
     this.status = status;
+    this.activatedAt = activatedAt;
     this.setCreatedAt(createdAt);
     this.setUpdatedAt(updatedAt);
   }
@@ -111,6 +116,7 @@ public class ExternalUserEntity extends AvenirsBaseEntity {
       String firstName,
       String lastName,
       EUserStatus status,
+      Instant activatedAt,
       Instant createdAt,
       Instant updatedAt) {
     return new ExternalUserEntity(
@@ -124,6 +130,7 @@ public class ExternalUserEntity extends AvenirsBaseEntity {
         firstName,
         lastName,
         status,
+        activatedAt,
         createdAt,
         updatedAt);
   }

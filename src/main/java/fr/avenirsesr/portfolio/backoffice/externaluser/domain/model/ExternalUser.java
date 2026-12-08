@@ -24,6 +24,7 @@ public class ExternalUser extends AvenirsBaseModel {
   @Setter private String firstName;
   @Setter private String lastName;
   @Setter private EUserStatus status;
+  private Instant activatedAt;
 
   private ExternalUser(
       UUID id,
@@ -37,7 +38,8 @@ public class ExternalUser extends AvenirsBaseModel {
       String email,
       String firstName,
       String lastName,
-      EUserStatus status) {
+      EUserStatus status,
+      Instant activatedAt) {
     super(id, createdAt, updatedAt);
     this.eppn = eppn;
     this.externalId = externalId;
@@ -48,6 +50,7 @@ public class ExternalUser extends AvenirsBaseModel {
     this.firstName = firstName;
     this.lastName = lastName;
     this.status = status;
+    this.activatedAt = activatedAt;
   }
 
   public static ExternalUser create(
@@ -74,7 +77,8 @@ public class ExternalUser extends AvenirsBaseModel {
         email,
         firstName,
         lastName,
-        status);
+        status,
+        null);
   }
 
   public static ExternalUser toDomain(
@@ -89,7 +93,8 @@ public class ExternalUser extends AvenirsBaseModel {
       String email,
       String firstName,
       String lastName,
-      EUserStatus status) {
+      EUserStatus status,
+      Instant activatedAt) {
     return new ExternalUser(
         id,
         createdAt,
@@ -102,11 +107,19 @@ public class ExternalUser extends AvenirsBaseModel {
         email,
         firstName,
         lastName,
-        status);
+        status,
+        activatedAt);
   }
 
   public boolean isActive() {
     return EUserStatus.ACTIVE.equals(status);
+  }
+
+  public void activate(Instant activationDate) {
+    this.status = EUserStatus.ACTIVE;
+    if (activatedAt == null) {
+      activatedAt = activationDate;
+    }
   }
 
   @Override

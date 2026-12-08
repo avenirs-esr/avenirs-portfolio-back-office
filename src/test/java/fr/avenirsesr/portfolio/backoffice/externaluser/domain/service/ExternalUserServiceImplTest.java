@@ -447,6 +447,57 @@ class ExternalUserServiceImplTest {
         assertEquals(Set.of(EUserCategory.STAFF), existingExternalUser.getCategories());
       }
     }
+
+    @Nested
+    class WhenActivatingAnExternalUserForTheFirstTime {
+
+      private ExternalUser existingExternalUser;
+
+      @BeforeEach
+      void setupWhen() {
+        BddLogger.when("activating an external user never activated before");
+
+        existingExternalUser = externalUser();
+        when(externalUserRepository.findByEppn(EPPN)).thenReturn(Optional.of(existingExternalUser));
+
+        service.activateByEppn(EPPN);
+      }
+
+      @Test
+      void thenItShouldRecordTheActivationDate() {
+        BddLogger.then("it should record the activation date and save the external user");
+
+        assertNotNull(existingExternalUser.getActivatedAt());
+        assertEquals(EUserStatus.ACTIVE, existingExternalUser.getStatus());
+        verify(externalUserRepository).save(existingExternalUser);
+      }
+    }
+
+    @Nested
+    class WhenActivatingAnAlreadyActivatedExternalUser {
+
+      private static final Instant FIRST_ACTIVATION = Instant.parse("2026-02-01T08:00:00Z");
+
+      private ExternalUser existingExternalUser;
+
+      @BeforeEach
+      void setupWhen() {
+        BddLogger.when("activating an external user already activated");
+
+        existingExternalUser = externalUser(FIRST_ACTIVATION);
+        when(externalUserRepository.findByEppn(EPPN)).thenReturn(Optional.of(existingExternalUser));
+
+        service.activateByEppn(EPPN);
+      }
+
+      @Test
+      void thenItShouldKeepTheFirstActivationDate() {
+        BddLogger.then("it should keep the first activation date, without saving");
+
+        assertEquals(FIRST_ACTIVATION, existingExternalUser.getActivatedAt());
+        verify(externalUserRepository, never()).save(any(ExternalUser.class));
+      }
+    }
   }
 
   private static ExternalUserData externalUserData(String eppn, EExternalUserRole... roles) {
@@ -463,6 +514,10 @@ class ExternalUserServiceImplTest {
   }
 
   private ExternalUser externalUser() {
+    return externalUser(null);
+  }
+
+  private ExternalUser externalUser(Instant activatedAt) {
     return ExternalUser.toDomain(
         EXTERNAL_USER_ID,
         Instant.parse("2026-01-01T00:00:00Z"),
@@ -475,6 +530,7 @@ class ExternalUserServiceImplTest {
         EMAIL,
         FIRST_NAME,
         LAST_NAME,
-        EUserStatus.ACTIVE);
+        EUserStatus.ACTIVE,
+        activatedAt);
   }
 }

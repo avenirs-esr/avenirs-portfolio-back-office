@@ -21,6 +21,7 @@ public class ExternalUserMapper implements Mapper<ExternalUserEntity, ExternalUs
         externalUser.getFirstName(),
         externalUser.getLastName(),
         externalUser.getStatus(),
+        externalUser.getActivatedAt(),
         externalUser.getCreatedAt(),
         externalUser.getUpdatedAt());
   }
@@ -39,6 +40,7 @@ public class ExternalUserMapper implements Mapper<ExternalUserEntity, ExternalUs
         externalUserEntity.getEmail(),
         externalUserEntity.getFirstName(),
         externalUserEntity.getLastName(),
-        externalUserEntity.getStatus());
+        externalUserEntity.getStatus(),
+        externalUserEntity.getActivatedAt());
   }
 }
