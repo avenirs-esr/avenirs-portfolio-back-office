@@ -12,6 +12,7 @@ import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.error.domain.exception.BusinessException;
 import fr.avenirsesr.portfolio.common.user.domain.exceptions.ExternalUserNotFoundException;
 import fr.avenirsesr.portfolio.common.user.domain.model.enums.EUserStatus;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -184,8 +185,8 @@ public class ExternalUserServiceImpl implements ExternalUserService {
     var externalUser =
         externalUserRepository.findByEppn(eppn).orElseThrow(ExternalUserNotFoundException::new);
 
-    if (!externalUser.isActive()) {
-      externalUser.setStatus(EUserStatus.ACTIVE);
+    if (!externalUser.isActive() || externalUser.getActivatedAt() == null) {
+      externalUser.activate(Instant.now());
       externalUserRepository.save(externalUser);
     }
     return externalUser;

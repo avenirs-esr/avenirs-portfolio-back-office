@@ -1,0 +1,21 @@
+<?xml version="1.1" encoding="UTF-8" standalone="no"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet author="nathp" id="20261208100000-1">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="external_user" columnName="activated_at"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="external_user">
+            <column name="activated_at" type="TIMESTAMP(6) WITH TIME ZONE"/>
+        </addColumn>
+    </changeSet>
+    <changeSet author="nathp" id="20261208100000-2">
+        <sql>
+            UPDATE external_user
+            SET activated_at = updated_at
+            WHERE status = 'ACTIVE'
+              AND activated_at IS NULL;
+        </sql>
+    </changeSet>
+</databaseChangeLog>
