@@ -25,59 +25,64 @@ public class AvenirsSecurityClientImpl implements AvenirsSecurityClient {
   @Value(&quot;${avenirs.security.roles.endpoint}&quot;)
   private String rolesEndpoint;
 
-<span class="fc" id="L28">  public AvenirsSecurityClientImpl(WebClient webClient) {</span>
-<span class="fc" id="L29">    this.webClient = webClient;</span>
-<span class="fc" id="L30">  }</span>
+  private final LoggedInUserHeadersForwarder headersForwarder;
+
+  public AvenirsSecurityClientImpl(
+<span class="fc" id="L31">      WebClient webClient, LoggedInUserHeadersForwarder headersForwarder) {</span>
+<span class="fc" id="L32">    this.webClient = webClient;</span>
+<span class="fc" id="L33">    this.headersForwarder = headersForwarder;</span>
+<span class="fc" id="L34">  }</span>
 
   @Override
   public Set&lt;ERole&gt; findRolesByLogin(String login) {
-<span class="nc" id="L34">    log.debug(&quot;Fetching the roles of a login from the security service&quot;);</span>
+<span class="nc" id="L38">    log.debug(&quot;Fetching the roles of a login from the security service&quot;);</span>
 
-<span class="nc" id="L36">    UserRolesResponse response =</span>
+<span class="nc" id="L40">    UserRolesResponse response =</span>
         webClient
-<span class="nc" id="L38">            .get()</span>
-<span class="nc" id="L39">            .uri(rolesEndpoint + &quot;?login={login}&quot;, login)</span>
-<span class="nc" id="L40">            .retrieve()</span>
-<span class="nc" id="L41">            .bodyToMono(UserRolesResponse.class)</span>
-<span class="nc" id="L42">            .block();</span>
+<span class="nc" id="L42">            .get()</span>
+<span class="nc" id="L43">            .uri(rolesEndpoint + &quot;?login={login}&quot;, login)</span>
+<span class="nc" id="L44">            .retrieve()</span>
+<span class="nc" id="L45">            .bodyToMono(UserRolesResponse.class)</span>
+<span class="nc" id="L46">            .block();</span>
 
-<span class="nc" id="L44">    Set&lt;ERole&gt; roles = EnumSet.noneOf(ERole.class);</span>
-<span class="nc bnc" id="L45" title="All 4 branches missed.">    if (response == null || response.roles() == null) {</span>
-<span class="nc" id="L46">      return roles;</span>
+<span class="nc" id="L48">    Set&lt;ERole&gt; roles = EnumSet.noneOf(ERole.class);</span>
+<span class="nc bnc" id="L49" title="All 4 branches missed.">    if (response == null || response.roles() == null) {</span>
+<span class="nc" id="L50">      return roles;</span>
     }
 
-<span class="nc" id="L49">    response</span>
-<span class="nc" id="L50">        .roles()</span>
-<span class="nc" id="L51">        .forEach(</span>
+<span class="nc" id="L53">    response</span>
+<span class="nc" id="L54">        .roles()</span>
+<span class="nc" id="L55">        .forEach(</span>
             name -&gt; {
               try {
-<span class="nc" id="L54">                roles.add(ERole.valueOf(name));</span>
-<span class="nc" id="L55">              } catch (IllegalArgumentException e) {</span>
-<span class="nc" id="L56">                log.warn(&quot;Ignoring the unknown role {} reported by the security service&quot;, name);</span>
-<span class="nc" id="L57">              }</span>
-<span class="nc" id="L58">            });</span>
-<span class="nc" id="L59">    return roles;</span>
+<span class="nc" id="L58">                roles.add(ERole.valueOf(name));</span>
+<span class="nc" id="L59">              } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L60">                log.warn(&quot;Ignoring the unknown role {} reported by the security service&quot;, name);</span>
+<span class="nc" id="L61">              }</span>
+<span class="nc" id="L62">            });</span>
+<span class="nc" id="L63">    return roles;</span>
   }
 
   @Override
   public void grantAdminRole(String login) {
-<span class="fc" id="L64">    AccessControlGrantResult result =</span>
+<span class="fc" id="L68">    AccessControlGrantResult result =</span>
         webClient
-<span class="fc" id="L66">            .post()</span>
-<span class="fc" id="L67">            .uri(grantEndpoint)</span>
-<span class="fc" id="L68">            .bodyValue(new AccessControlGrantRequest(login, ERole.ROLE_ADMIN.name()))</span>
-<span class="fc" id="L69">            .retrieve()</span>
-<span class="fc" id="L70">            .bodyToMono(AccessControlGrantResult.class)</span>
-<span class="fc" id="L71">            .block();</span>
+<span class="fc" id="L70">            .post()</span>
+<span class="fc" id="L71">            .uri(grantEndpoint)</span>
+<span class="fc" id="L72">            .headers(headersForwarder::forward)</span>
+<span class="fc" id="L73">            .bodyValue(new AccessControlGrantRequest(login, ERole.ROLE_ADMIN.name()))</span>
+<span class="fc" id="L74">            .retrieve()</span>
+<span class="fc" id="L75">            .bodyToMono(AccessControlGrantResult.class)</span>
+<span class="fc" id="L76">            .block();</span>
 
-<span class="pc bpc" id="L73" title="1 of 4 branches missed.">    if (result == null || !result.granted()) {</span>
-<span class="pc bpc" id="L74" title="1 of 2 branches missed.">      String error = result == null ? &quot;no response from security service&quot; : result.error();</span>
-<span class="fc" id="L75">      log.error(&quot;Security service refused to grant ROLE_ADMIN to {}: {}&quot;, login, error);</span>
-<span class="fc" id="L76">      throw new SecurityServiceException(</span>
+<span class="pc bpc" id="L78" title="1 of 4 branches missed.">    if (result == null || !result.granted()) {</span>
+<span class="pc bpc" id="L79" title="1 of 2 branches missed.">      String error = result == null ? &quot;no response from security service&quot; : result.error();</span>
+<span class="fc" id="L80">      log.error(&quot;Security service refused to grant ROLE_ADMIN to {}: {}&quot;, login, error);</span>
+<span class="fc" id="L81">      throw new SecurityServiceException(</span>
           &quot;Failed to grant ROLE_ADMIN to user &quot; + login + &quot;: &quot; + error);
     }
 
-<span class="fc" id="L80">    log.info(&quot;Granted ROLE_ADMIN to {} (assignment {})&quot;, login, result.assignmentId());</span>
-<span class="fc" id="L81">  }</span>
+<span class="fc" id="L85">    log.info(&quot;Granted ROLE_ADMIN to {} (assignment {})&quot;, login, result.assignmentId());</span>
+<span class="fc" id="L86">  }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

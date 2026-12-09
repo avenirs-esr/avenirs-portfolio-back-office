@@ -17,16 +17,16 @@ public class LoggedInUserHeadersForwarder {
 <span class="fc" id="L17">  }</span>
 
   public void forward(HttpHeaders headers) {
-<span class="nc" id="L20">    copyHeader(headers, AvenirsSecurityHeaders.SIGNED_CONTEXT);</span>
-<span class="nc" id="L21">    copyHeader(headers, AvenirsSecurityHeaders.CONTEXT_SIGNATURE);</span>
-<span class="nc" id="L22">    copyHeader(headers, DEV_EPPN_HEADER);</span>
-<span class="nc" id="L23">  }</span>
+<span class="fc" id="L20">    copyHeader(headers, AvenirsSecurityHeaders.SIGNED_CONTEXT);</span>
+<span class="fc" id="L21">    copyHeader(headers, AvenirsSecurityHeaders.CONTEXT_SIGNATURE);</span>
+<span class="fc" id="L22">    copyHeader(headers, DEV_EPPN_HEADER);</span>
+<span class="fc" id="L23">  }</span>
 
   private void copyHeader(HttpHeaders headers, String name) {
-<span class="nc" id="L26">    String value = currentRequest.getHeader(name);</span>
-<span class="nc bnc" id="L27" title="All 2 branches missed.">    if (value != null) {</span>
+<span class="fc" id="L26">    String value = currentRequest.getHeader(name);</span>
+<span class="pc bpc" id="L27" title="1 of 2 branches missed.">    if (value != null) {</span>
 <span class="nc" id="L28">      headers.set(name, value);</span>
     }
-<span class="nc" id="L30">  }</span>
+<span class="fc" id="L30">  }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

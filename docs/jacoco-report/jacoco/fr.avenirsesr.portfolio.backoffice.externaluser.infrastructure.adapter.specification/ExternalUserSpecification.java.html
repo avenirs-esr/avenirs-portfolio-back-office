@@ -3,7 +3,6 @@
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.infrastructure.adapter.model.ExternalUserAffiliationEntity;
 import fr.avenirsesr.portfolio.backoffice.externaluser.infrastructure.adapter.model.ExternalUserEntity;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
-import fr.avenirsesr.portfolio.common.utils.SearchPredicates;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
@@ -13,45 +12,46 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.domain.Specification;
 
-<span class="nc" id="L16">public class ExternalUserSpecification {</span>
+<span class="nc" id="L15">public class ExternalUserSpecification {</span>
   public static Specification&lt;ExternalUserEntity&gt; withInstitutionId(UUID institutionId) {
-<span class="nc bnc" id="L18" title="All 2 branches missed.">    if (institutionId == null) {</span>
-<span class="nc" id="L19">      return Specification.unrestricted();</span>
+<span class="nc bnc" id="L17" title="All 2 branches missed.">    if (institutionId == null) {</span>
+<span class="nc" id="L18">      return Specification.unrestricted();</span>
     }
-<span class="nc" id="L21">    return (root, query, criteriaBuilder) -&gt; {</span>
-<span class="nc" id="L22">      Subquery&lt;UUID&gt; subquery = query.subquery(UUID.class);</span>
-<span class="nc" id="L23">      var affiliationRoot = subquery.from(ExternalUserAffiliationEntity.class);</span>
-<span class="nc" id="L24">      subquery.select(affiliationRoot.get(&quot;id&quot;));</span>
-<span class="nc" id="L25">      subquery.where(</span>
-<span class="nc" id="L26">          criteriaBuilder.equal(affiliationRoot.get(&quot;externalUser&quot;), root),</span>
-<span class="nc" id="L27">          criteriaBuilder.equal(affiliationRoot.get(&quot;institution&quot;).get(&quot;id&quot;), institutionId));</span>
-<span class="nc" id="L28">      return criteriaBuilder.exists(subquery);</span>
+<span class="nc" id="L20">    return (root, query, criteriaBuilder) -&gt; {</span>
+<span class="nc" id="L21">      Subquery&lt;UUID&gt; subquery = query.subquery(UUID.class);</span>
+<span class="nc" id="L22">      var affiliationRoot = subquery.from(ExternalUserAffiliationEntity.class);</span>
+<span class="nc" id="L23">      subquery.select(affiliationRoot.get(&quot;id&quot;));</span>
+<span class="nc" id="L24">      subquery.where(</span>
+<span class="nc" id="L25">          criteriaBuilder.equal(affiliationRoot.get(&quot;externalUser&quot;), root),</span>
+<span class="nc" id="L26">          criteriaBuilder.equal(affiliationRoot.get(&quot;institution&quot;).get(&quot;id&quot;), institutionId));</span>
+<span class="nc" id="L27">      return criteriaBuilder.exists(subquery);</span>
     };
   }
 
   public static Specification&lt;ExternalUserEntity&gt; withGroupId(UUID groupId) {
-<span class="nc bnc" id="L33" title="All 2 branches missed.">    if (groupId == null) {</span>
-<span class="nc" id="L34">      return Specification.unrestricted();</span>
+<span class="nc bnc" id="L32" title="All 2 branches missed.">    if (groupId == null) {</span>
+<span class="nc" id="L33">      return Specification.unrestricted();</span>
     }
-<span class="nc" id="L36">    return (root, query, criteriaBuilder) -&gt; {</span>
-<span class="nc" id="L37">      Subquery&lt;UUID&gt; subquery = query.subquery(UUID.class);</span>
-<span class="nc" id="L38">      var affiliationRoot = subquery.from(ExternalUserAffiliationEntity.class);</span>
-<span class="nc" id="L39">      subquery.select(affiliationRoot.get(&quot;id&quot;));</span>
-<span class="nc" id="L40">      subquery.where(</span>
-<span class="nc" id="L41">          criteriaBuilder.equal(affiliationRoot.get(&quot;externalUser&quot;), root),</span>
-<span class="nc" id="L42">          criteriaBuilder.equal(affiliationRoot.get(&quot;group&quot;).get(&quot;id&quot;), groupId));</span>
-<span class="nc" id="L43">      return criteriaBuilder.exists(subquery);</span>
+<span class="nc" id="L35">    return (root, query, criteriaBuilder) -&gt; {</span>
+<span class="nc" id="L36">      Subquery&lt;UUID&gt; subquery = query.subquery(UUID.class);</span>
+<span class="nc" id="L37">      var affiliationRoot = subquery.from(ExternalUserAffiliationEntity.class);</span>
+<span class="nc" id="L38">      subquery.select(affiliationRoot.get(&quot;id&quot;));</span>
+<span class="nc" id="L39">      subquery.where(</span>
+<span class="nc" id="L40">          criteriaBuilder.equal(affiliationRoot.get(&quot;externalUser&quot;), root),</span>
+<span class="nc" id="L41">          criteriaBuilder.equal(affiliationRoot.get(&quot;group&quot;).get(&quot;id&quot;), groupId));</span>
+<span class="nc" id="L42">      return criteriaBuilder.exists(subquery);</span>
     };
   }
 
   public static Specification&lt;ExternalUserEntity&gt; withNameContaining(String keyword) {
-<span class="pc bpc" id="L48" title="1 of 4 branches missed.">    if (keyword == null || keyword.isBlank()) {</span>
-<span class="fc" id="L49">      return Specification.unrestricted();</span>
+<span class="pc bpc" id="L47" title="1 of 4 branches missed.">    if (keyword == null || keyword.isBlank()) {</span>
+<span class="fc" id="L48">      return Specification.unrestricted();</span>
     }
-
-<span class="fc" id="L52">    return (root, query, criteriaBuilder) -&gt;</span>
-<span class="fc" id="L53">        SearchPredicates.search(</span>
-<span class="fc" id="L54">            criteriaBuilder, keyword, List.of(root.get(&quot;firstName&quot;), root.get(&quot;lastName&quot;)));</span>
+<span class="fc" id="L50">    String pattern = &quot;%&quot; + keyword.trim().toLowerCase() + &quot;%&quot;;</span>
+<span class="fc" id="L51">    return (root, query, criteriaBuilder) -&gt;</span>
+<span class="fc" id="L52">        criteriaBuilder.or(</span>
+<span class="fc" id="L53">            criteriaBuilder.like(criteriaBuilder.lower(root.get(&quot;firstName&quot;)), pattern),</span>
+<span class="fc" id="L54">            criteriaBuilder.like(criteriaBuilder.lower(root.get(&quot;lastName&quot;)), pattern));</span>
   }
 
   public static Specification&lt;ExternalUserEntity&gt; withEmailContaining(String keyword) {
@@ -60,43 +60,50 @@ import org.springframework.data.jpa.domain.Specification;
 <span class="fc" id="L60">        return null;</span>
       }
 
-<span class="fc" id="L63">      return SearchPredicates.search(criteriaBuilder, keyword, List.of(root.get(&quot;email&quot;)));</span>
+<span class="fc" id="L63">      return criteriaBuilder.like(</span>
+<span class="fc" id="L64">          criteriaBuilder.lower(root.get(&quot;email&quot;)), containsPattern(keyword), '\\');</span>
     };
   }
 
   public static Specification&lt;ExternalUserEntity&gt; withNameOrEmailContaining(String keyword) {
-<span class="fc" id="L68">    return Specification.where(withNameContaining(keyword)).or(withEmailContaining(keyword));</span>
+<span class="fc" id="L69">    return Specification.where(withNameContaining(keyword)).or(withEmailContaining(keyword));</span>
   }
 
   public static Specification&lt;ExternalUserEntity&gt; affiliatedMatching(
       Collection&lt;EUserCategory&gt; categories,
       Collection&lt;UUID&gt; institutionIds,
       Collection&lt;UUID&gt; groupIds) {
-<span class="fc" id="L75">    return (root, query, criteriaBuilder) -&gt; {</span>
-<span class="fc" id="L76">      Subquery&lt;UUID&gt; subquery = query.subquery(UUID.class);</span>
-<span class="fc" id="L77">      Root&lt;ExternalUserAffiliationEntity&gt; affiliationRoot =</span>
-<span class="fc" id="L78">          subquery.from(ExternalUserAffiliationEntity.class);</span>
-<span class="fc" id="L79">      subquery.select(affiliationRoot.get(&quot;id&quot;));</span>
+<span class="fc" id="L76">    return (root, query, criteriaBuilder) -&gt; {</span>
+<span class="fc" id="L77">      Subquery&lt;UUID&gt; subquery = query.subquery(UUID.class);</span>
+<span class="fc" id="L78">      Root&lt;ExternalUserAffiliationEntity&gt; affiliationRoot =</span>
+<span class="fc" id="L79">          subquery.from(ExternalUserAffiliationEntity.class);</span>
+<span class="fc" id="L80">      subquery.select(affiliationRoot.get(&quot;id&quot;));</span>
 
-<span class="fc" id="L81">      List&lt;Predicate&gt; predicates = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L82">      predicates.add(criteriaBuilder.equal(affiliationRoot.get(&quot;externalUser&quot;), root));</span>
-<span class="fc bfc" id="L83" title="All 2 branches covered.">      if (!isEmpty(categories)) {</span>
-<span class="fc" id="L84">        predicates.add(affiliationRoot.get(&quot;category&quot;).in(categories));</span>
+<span class="fc" id="L82">      List&lt;Predicate&gt; predicates = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L83">      predicates.add(criteriaBuilder.equal(affiliationRoot.get(&quot;externalUser&quot;), root));</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">      if (!isEmpty(categories)) {</span>
+<span class="fc" id="L85">        predicates.add(affiliationRoot.get(&quot;category&quot;).in(categories));</span>
       }
-<span class="fc bfc" id="L86" title="All 2 branches covered.">      if (!isEmpty(institutionIds)) {</span>
-<span class="fc" id="L87">        predicates.add(affiliationRoot.get(&quot;institution&quot;).get(&quot;id&quot;).in(institutionIds));</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">      if (!isEmpty(institutionIds)) {</span>
+<span class="fc" id="L88">        predicates.add(affiliationRoot.get(&quot;institution&quot;).get(&quot;id&quot;).in(institutionIds));</span>
       }
-<span class="fc bfc" id="L89" title="All 2 branches covered.">      if (!isEmpty(groupIds)) {</span>
-<span class="fc" id="L90">        predicates.add(affiliationRoot.get(&quot;group&quot;).get(&quot;id&quot;).in(groupIds));</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">      if (!isEmpty(groupIds)) {</span>
+<span class="fc" id="L91">        predicates.add(affiliationRoot.get(&quot;group&quot;).get(&quot;id&quot;).in(groupIds));</span>
       }
-<span class="fc" id="L92">      subquery.where(predicates.toArray(Predicate[]::new));</span>
+<span class="fc" id="L93">      subquery.where(predicates.toArray(Predicate[]::new));</span>
 
-<span class="fc" id="L94">      return criteriaBuilder.exists(subquery);</span>
+<span class="fc" id="L95">      return criteriaBuilder.exists(subquery);</span>
     };
   }
 
   private static boolean isEmpty(Collection&lt;?&gt; values) {
-<span class="fc bfc" id="L99" title="All 4 branches covered.">    return values == null || values.isEmpty();</span>
+<span class="fc bfc" id="L100" title="All 4 branches covered.">    return values == null || values.isEmpty();</span>
+  }
+
+  private static String containsPattern(String keyword) {
+<span class="fc" id="L104">    String escaped =</span>
+<span class="fc" id="L105">        keyword.trim().toLowerCase().replace(&quot;\\&quot;, &quot;\\\\&quot;).replace(&quot;%&quot;, &quot;\\%&quot;).replace(&quot;_&quot;, &quot;\\_&quot;);</span>
+<span class="fc" id="L106">    return &quot;%&quot; + escaped + &quot;%&quot;;</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
