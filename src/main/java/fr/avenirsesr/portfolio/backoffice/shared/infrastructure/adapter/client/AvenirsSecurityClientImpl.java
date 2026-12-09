@@ -25,8 +25,12 @@ public class AvenirsSecurityClientImpl implements AvenirsSecurityClient {
   @Value("${avenirs.security.roles.endpoint}")
   private String rolesEndpoint;
 
-  public AvenirsSecurityClientImpl(WebClient webClient) {
+  private final LoggedInUserHeadersForwarder headersForwarder;
+
+  public AvenirsSecurityClientImpl(
+      WebClient webClient, LoggedInUserHeadersForwarder headersForwarder) {
     this.webClient = webClient;
+    this.headersForwarder = headersForwarder;
   }
 
   @Override
@@ -65,6 +69,7 @@ public class AvenirsSecurityClientImpl implements AvenirsSecurityClient {
         webClient
             .post()
             .uri(grantEndpoint)
+            .headers(headersForwarder::forward)
             .bodyValue(new AccessControlGrantRequest(login, ERole.ROLE_ADMIN.name()))
             .retrieve()
             .bodyToMono(AccessControlGrantResult.class)
