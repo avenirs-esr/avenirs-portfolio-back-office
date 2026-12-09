@@ -3,6 +3,7 @@ package fr.avenirsesr.portfolio.backoffice.externaluser.infrastructure.adapter.s
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.infrastructure.adapter.model.ExternalUserAffiliationEntity;
 import fr.avenirsesr.portfolio.backoffice.externaluser.infrastructure.adapter.model.ExternalUserEntity;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
+import fr.avenirsesr.portfolio.common.utils.SearchPredicates;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
@@ -47,11 +48,10 @@ public class ExternalUserSpecification {
     if (keyword == null || keyword.isBlank()) {
       return Specification.unrestricted();
     }
-    String pattern = "%" + keyword.trim().toLowerCase() + "%";
+
     return (root, query, criteriaBuilder) ->
-        criteriaBuilder.or(
-            criteriaBuilder.like(criteriaBuilder.lower(root.get("firstName")), pattern),
-            criteriaBuilder.like(criteriaBuilder.lower(root.get("lastName")), pattern));
+        SearchPredicates.search(
+            criteriaBuilder, keyword, List.of(root.get("firstName"), root.get("lastName")));
   }
 
   public static Specification<ExternalUserEntity> withEmailContaining(String keyword) {
@@ -60,8 +60,7 @@ public class ExternalUserSpecification {
         return null;
       }
 
-      return criteriaBuilder.like(
-          criteriaBuilder.lower(root.get("email")), containsPattern(keyword), '\\');
+      return SearchPredicates.search(criteriaBuilder, keyword, List.of(root.get("email")));
     };
   }
 
@@ -98,11 +97,5 @@ public class ExternalUserSpecification {
 
   private static boolean isEmpty(Collection<?> values) {
     return values == null || values.isEmpty();
-  }
-
-  private static String containsPattern(String keyword) {
-    String escaped =
-        keyword.trim().toLowerCase().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-    return "%" + escaped + "%";
   }
 }
