@@ -2,6 +2,7 @@ package fr.avenirsesr.portfolio.backoffice.group.infrastructure.adapter.specific
 
 import fr.avenirsesr.portfolio.backoffice.group.infrastructure.adapter.model.GroupEntity;
 import fr.avenirsesr.portfolio.common.group.domain.model.enums.EGroupType;
+import fr.avenirsesr.portfolio.common.utils.SearchPredicates;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -34,8 +35,8 @@ public class GroupSpecification {
     if (keyword == null || keyword.isBlank()) {
       return Specification.unrestricted();
     }
-    String pattern = "%" + keyword.trim().toLowerCase() + "%";
+
     return (root, query, criteriaBuilder) ->
-        criteriaBuilder.like(criteriaBuilder.lower(root.get("name")), pattern);
+        SearchPredicates.search(criteriaBuilder, keyword, List.of(root.get("name")));
   }
 }
