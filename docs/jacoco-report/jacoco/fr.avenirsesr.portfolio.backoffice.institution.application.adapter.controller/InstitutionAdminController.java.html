@@ -39,7 +39,7 @@ public class InstitutionAdminController {
 
   @PreAuthorize(&quot;hasAnyAuthority('primary-establishment:read','secondary-establishment:read')&quot;)
   @GetMapping
-  public ResponseEntity&lt;List&lt;InstitutionResponse&gt;&gt; findAll(
+  public ResponseEntity&lt;List&lt;InstitutionResponse&gt;&gt; findAllInstitutions(
       @RequestParam(required = false) UUID parentId,
       @RequestParam(required = false) EInstitutionType type,
       @RequestHeader(name = &quot;X-ADMIN-TOKEN&quot;) String token) {
@@ -54,7 +54,7 @@ public class InstitutionAdminController {
 
   @PreAuthorize(&quot;hasAnyAuthority('primary-establishment:read','secondary-establishment:read')&quot;)
   @GetMapping(&quot;/{id}&quot;)
-  public ResponseEntity&lt;InstitutionResponse&gt; findById(
+  public ResponseEntity&lt;InstitutionResponse&gt; findInstitutionById(
       @PathVariable UUID id, @RequestHeader(name = &quot;X-ADMIN-TOKEN&quot;) String token) {
 <span class="nc" id="L59">    HttpStatus rejection = checkAdminToken(token);</span>
 <span class="nc bnc" id="L60" title="All 2 branches missed.">    if (rejection != null) {</span>
@@ -67,7 +67,7 @@ public class InstitutionAdminController {
 
   @PreAuthorize(&quot;hasAnyAuthority('primary-establishment:create','secondary-establishment:create')&quot;)
   @PostMapping
-  public ResponseEntity&lt;InstitutionImportSummaryResponse&gt; createAll(
+  public ResponseEntity&lt;InstitutionImportSummaryResponse&gt; createAllInstitutions(
       @RequestBody List&lt;InstitutionData&gt; institutions,
       @RequestHeader(name = &quot;X-ADMIN-TOKEN&quot;) String token) {
 <span class="fc" id="L73">    HttpStatus rejection = checkAdminToken(token);</span>
@@ -87,7 +87,7 @@ public class InstitutionAdminController {
 
   @PreAuthorize(&quot;hasAnyAuthority('primary-establishment:update','secondary-establishment:update')&quot;)
   @PutMapping
-  public ResponseEntity&lt;List&lt;InstitutionResponse&gt;&gt; updateAll(
+  public ResponseEntity&lt;List&lt;InstitutionResponse&gt;&gt; updateAllInstitutions(
       @RequestBody List&lt;InstitutionData&gt; institutions,
       @RequestHeader(name = &quot;X-ADMIN-TOKEN&quot;) String token) {
 <span class="fc" id="L93">    HttpStatus rejection = checkAdminToken(token);</span>
