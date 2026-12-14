@@ -39,7 +39,7 @@ public class InstitutionAdminController {
 
   @PreAuthorize("hasAnyAuthority('primary-establishment:read','secondary-establishment:read')")
   @GetMapping
-  public ResponseEntity<List<InstitutionResponse>> findAll(
+  public ResponseEntity<List<InstitutionResponse>> findAllInstitutions(
       @RequestParam(required = false) UUID parentId,
       @RequestParam(required = false) EInstitutionType type,
       @RequestHeader(name = "X-ADMIN-TOKEN") String token) {
@@ -54,7 +54,7 @@ public class InstitutionAdminController {
 
   @PreAuthorize("hasAnyAuthority('primary-establishment:read','secondary-establishment:read')")
   @GetMapping("/{id}")
-  public ResponseEntity<InstitutionResponse> findById(
+  public ResponseEntity<InstitutionResponse> findInstitutionById(
       @PathVariable UUID id, @RequestHeader(name = "X-ADMIN-TOKEN") String token) {
     HttpStatus rejection = checkAdminToken(token);
     if (rejection != null) {
@@ -67,7 +67,7 @@ public class InstitutionAdminController {
 
   @PreAuthorize("hasAnyAuthority('primary-establishment:create','secondary-establishment:create')")
   @PostMapping
-  public ResponseEntity<InstitutionImportSummaryResponse> createAll(
+  public ResponseEntity<InstitutionImportSummaryResponse> createAllInstitutions(
       @RequestBody List<InstitutionData> institutions,
       @RequestHeader(name = "X-ADMIN-TOKEN") String token) {
     HttpStatus rejection = checkAdminToken(token);
@@ -87,7 +87,7 @@ public class InstitutionAdminController {
 
   @PreAuthorize("hasAnyAuthority('primary-establishment:update','secondary-establishment:update')")
   @PutMapping
-  public ResponseEntity<List<InstitutionResponse>> updateAll(
+  public ResponseEntity<List<InstitutionResponse>> updateAllInstitutions(
       @RequestBody List<InstitutionData> institutions,
       @RequestHeader(name = "X-ADMIN-TOKEN") String token) {
     HttpStatus rejection = checkAdminToken(token);
