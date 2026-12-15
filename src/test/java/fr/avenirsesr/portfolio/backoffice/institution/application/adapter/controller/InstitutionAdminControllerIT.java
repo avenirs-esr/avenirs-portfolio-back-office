@@ -45,8 +45,25 @@ class InstitutionAdminControllerIT extends ContainerConfigurationTest {
   }
 
   @Test
-  void shouldReturnForbidden_whenAdminTokenIsInvalid() throws Exception {
-    BddLogger.given("an invalid admin token");
+  void shouldReturnAllInstitutions_withoutAdminToken() throws Exception {
+    BddLogger.given("an authenticated user without an admin token");
+
+    BddLogger.when("calling GET /back-office/admin/institutions");
+    mockMvc
+        .perform(
+            get(BASE_PATH)
+                .principal(uuidPrincipal())
+                .header(AvenirsSecurityHeaders.API_KEY, apiKeyValue)
+                .accept(MediaType.APPLICATION_JSON))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$").isArray());
+
+    BddLogger.then("it should return the institutions");
+  }
+
+  @Test
+  void shouldReturnAllInstitutions_whenAdminTokenIsInvalid() throws Exception {
+    BddLogger.given("an authenticated user with an invalid admin token");
 
     BddLogger.when("calling GET /back-office/admin/institutions");
     mockMvc
@@ -56,9 +73,9 @@ class InstitutionAdminControllerIT extends ContainerConfigurationTest {
                 .header(AvenirsSecurityHeaders.API_KEY, apiKeyValue)
                 .header(ADMIN_TOKEN_HEADER, "wrong-token")
                 .accept(MediaType.APPLICATION_JSON))
-        .andExpect(status().isForbidden());
+        .andExpect(status().isOk());
 
-    BddLogger.then("it should return 403");
+    BddLogger.then("it should not check the admin token");
   }
 
   @Test
@@ -212,7 +229,6 @@ class InstitutionAdminControllerIT extends ContainerConfigurationTest {
             get(BASE_PATH + "/" + unknownId)
                 .principal(uuidPrincipal())
                 .header(AvenirsSecurityHeaders.API_KEY, apiKeyValue)
-                .header(ADMIN_TOKEN_HEADER, adminTokenValue)
                 .accept(MediaType.APPLICATION_JSON))
         .andExpect(status().isNotFound());
 
