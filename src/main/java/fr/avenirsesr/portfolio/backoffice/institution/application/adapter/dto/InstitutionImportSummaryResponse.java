@@ -7,15 +7,15 @@ public record InstitutionImportSummaryResponse(
     int createdCount,
     int updatedCount,
     int failedCount,
-    List<InstitutionResponse> created,
-    List<InstitutionResponse> updated,
+    List<InstitutionSummaryDTO> created,
+    List<InstitutionSummaryDTO> updated,
     List<InstitutionImportFailureResponse> failed) {
 
   public static InstitutionImportSummaryResponse from(InstitutionImportSummary summary) {
-    List<InstitutionResponse> created =
-        summary.created().stream().map(InstitutionResponse::from).toList();
-    List<InstitutionResponse> updated =
-        summary.updated().stream().map(InstitutionResponse::from).toList();
+    List<InstitutionSummaryDTO> created =
+        summary.created().stream().map(InstitutionSummaryDTO::from).toList();
+    List<InstitutionSummaryDTO> updated =
+        summary.updated().stream().map(InstitutionSummaryDTO::from).toList();
     List<InstitutionImportFailureResponse> failed =
         summary.failed().stream().map(InstitutionImportFailureResponse::from).toList();
 
