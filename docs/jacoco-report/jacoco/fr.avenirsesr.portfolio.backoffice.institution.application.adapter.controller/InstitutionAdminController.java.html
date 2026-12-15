@@ -7,6 +7,8 @@ import fr.avenirsesr.portfolio.backoffice.institution.domain.model.InstitutionDa
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.InstitutionImportSummary;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.input.InstitutionService;
 import fr.avenirsesr.portfolio.common.institution.domain.model.enums.EInstitutionType;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +28,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-<span class="fc" id="L29">@Slf4j</span>
+<span class="fc" id="L31">@Slf4j</span>
 @RequiredArgsConstructor
 @RestController
 @RequestMapping(&quot;back-office/admin/institutions&quot;)
@@ -41,28 +43,30 @@ public class InstitutionAdminController {
   @GetMapping
   public ResponseEntity&lt;List&lt;InstitutionSummaryDTO&gt;&gt; findAllInstitutions(
       @RequestParam(required = false) UUID parentId,
-      @RequestParam(required = false) EInstitutionType type,
+      @Parameter(schema = @Schema(ref = &quot;#/components/schemas/EInstitutionType&quot;))
+          @RequestParam(required = false)
+          EInstitutionType type,
       @RequestHeader(name = &quot;X-ADMIN-TOKEN&quot;) String token) {
-<span class="fc" id="L46">    HttpStatus rejection = checkAdminToken(token);</span>
-<span class="pc bpc" id="L47" title="1 of 2 branches missed.">    if (rejection != null) {</span>
-<span class="fc" id="L48">      return ResponseEntity.status(rejection).build();</span>
+<span class="fc" id="L50">    HttpStatus rejection = checkAdminToken(token);</span>
+<span class="pc bpc" id="L51" title="1 of 2 branches missed.">    if (rejection != null) {</span>
+<span class="fc" id="L52">      return ResponseEntity.status(rejection).build();</span>
     }
 
-<span class="nc" id="L51">    List&lt;Institution&gt; institutions = institutionService.findAll(parentId, type);</span>
-<span class="nc" id="L52">    return ResponseEntity.ok(institutions.stream().map(InstitutionSummaryDTO::from).toList());</span>
+<span class="nc" id="L55">    List&lt;Institution&gt; institutions = institutionService.findAll(parentId, type);</span>
+<span class="nc" id="L56">    return ResponseEntity.ok(institutions.stream().map(InstitutionSummaryDTO::from).toList());</span>
   }
 
   @PreAuthorize(&quot;hasAnyAuthority('primary-establishment:read','secondary-establishment:read')&quot;)
   @GetMapping(&quot;/{id}&quot;)
   public ResponseEntity&lt;InstitutionSummaryDTO&gt; findInstitutionById(
       @PathVariable UUID id, @RequestHeader(name = &quot;X-ADMIN-TOKEN&quot;) String token) {
-<span class="nc" id="L59">    HttpStatus rejection = checkAdminToken(token);</span>
-<span class="nc bnc" id="L60" title="All 2 branches missed.">    if (rejection != null) {</span>
-<span class="nc" id="L61">      return ResponseEntity.status(rejection).build();</span>
+<span class="nc" id="L63">    HttpStatus rejection = checkAdminToken(token);</span>
+<span class="nc bnc" id="L64" title="All 2 branches missed.">    if (rejection != null) {</span>
+<span class="nc" id="L65">      return ResponseEntity.status(rejection).build();</span>
     }
 
-<span class="nc" id="L64">    Institution institution = institutionService.findById(id);</span>
-<span class="nc" id="L65">    return ResponseEntity.ok(InstitutionSummaryDTO.from(institution));</span>
+<span class="nc" id="L68">    Institution institution = institutionService.findById(id);</span>
+<span class="nc" id="L69">    return ResponseEntity.ok(InstitutionSummaryDTO.from(institution));</span>
   }
 
   @PreAuthorize(&quot;hasAnyAuthority('primary-establishment:create','secondary-establishment:create')&quot;)
@@ -70,19 +74,19 @@ public class InstitutionAdminController {
   public ResponseEntity&lt;InstitutionImportSummaryResponse&gt; createAllInstitutions(
       @RequestBody List&lt;InstitutionData&gt; institutions,
       @RequestHeader(name = &quot;X-ADMIN-TOKEN&quot;) String token) {
-<span class="fc" id="L73">    HttpStatus rejection = checkAdminToken(token);</span>
-<span class="pc bpc" id="L74" title="1 of 2 branches missed.">    if (rejection != null) {</span>
-<span class="nc" id="L75">      return ResponseEntity.status(rejection).build();</span>
+<span class="fc" id="L77">    HttpStatus rejection = checkAdminToken(token);</span>
+<span class="pc bpc" id="L78" title="1 of 2 branches missed.">    if (rejection != null) {</span>
+<span class="nc" id="L79">      return ResponseEntity.status(rejection).build();</span>
     }
 
-<span class="fc" id="L78">    log.info(&quot;Importing {} institution(s) via admin endpoint&quot;, institutions.size());</span>
-<span class="fc" id="L79">    InstitutionImportSummary summary = institutionService.createAll(institutions);</span>
-<span class="fc" id="L80">    log.info(</span>
+<span class="fc" id="L82">    log.info(&quot;Importing {} institution(s) via admin endpoint&quot;, institutions.size());</span>
+<span class="fc" id="L83">    InstitutionImportSummary summary = institutionService.createAll(institutions);</span>
+<span class="fc" id="L84">    log.info(</span>
         &quot;Institution import summary: {} created, {} updated, {} failed&quot;,
-<span class="fc" id="L82">        summary.created().size(),</span>
-<span class="fc" id="L83">        summary.updated().size(),</span>
-<span class="fc" id="L84">        summary.failed().size());</span>
-<span class="fc" id="L85">    return ResponseEntity.ok(InstitutionImportSummaryResponse.from(summary));</span>
+<span class="fc" id="L86">        summary.created().size(),</span>
+<span class="fc" id="L87">        summary.updated().size(),</span>
+<span class="fc" id="L88">        summary.failed().size());</span>
+<span class="fc" id="L89">    return ResponseEntity.ok(InstitutionImportSummaryResponse.from(summary));</span>
   }
 
   @PreAuthorize(&quot;hasAnyAuthority('primary-establishment:update','secondary-establishment:update')&quot;)
@@ -90,37 +94,37 @@ public class InstitutionAdminController {
   public ResponseEntity&lt;List&lt;InstitutionSummaryDTO&gt;&gt; updateAllInstitutions(
       @RequestBody List&lt;InstitutionData&gt; institutions,
       @RequestHeader(name = &quot;X-ADMIN-TOKEN&quot;) String token) {
-<span class="fc" id="L93">    HttpStatus rejection = checkAdminToken(token);</span>
-<span class="pc bpc" id="L94" title="1 of 2 branches missed.">    if (rejection != null) {</span>
-<span class="nc" id="L95">      return ResponseEntity.status(rejection).build();</span>
+<span class="fc" id="L97">    HttpStatus rejection = checkAdminToken(token);</span>
+<span class="pc bpc" id="L98" title="1 of 2 branches missed.">    if (rejection != null) {</span>
+<span class="nc" id="L99">      return ResponseEntity.status(rejection).build();</span>
     }
 
-<span class="fc" id="L98">    log.info(&quot;Updating {} institution(s) via admin endpoint&quot;, institutions.size());</span>
-<span class="fc" id="L99">    List&lt;Institution&gt; updated = institutionService.updateAll(institutions);</span>
-<span class="fc" id="L100">    return ResponseEntity.ok(updated.stream().map(InstitutionSummaryDTO::from).toList());</span>
+<span class="fc" id="L102">    log.info(&quot;Updating {} institution(s) via admin endpoint&quot;, institutions.size());</span>
+<span class="fc" id="L103">    List&lt;Institution&gt; updated = institutionService.updateAll(institutions);</span>
+<span class="fc" id="L104">    return ResponseEntity.ok(updated.stream().map(InstitutionSummaryDTO::from).toList());</span>
   }
 
   @PreAuthorize(&quot;hasAnyAuthority('primary-establishment:delete','secondary-establishment:delete')&quot;)
   @DeleteMapping(&quot;/{id}&quot;)
   public ResponseEntity&lt;Void&gt; delete(
       @PathVariable UUID id, @RequestHeader(name = &quot;X-ADMIN-TOKEN&quot;) String token) {
-<span class="fc" id="L107">    HttpStatus rejection = checkAdminToken(token);</span>
-<span class="pc bpc" id="L108" title="1 of 2 branches missed.">    if (rejection != null) {</span>
-<span class="nc" id="L109">      return ResponseEntity.status(rejection).build();</span>
+<span class="fc" id="L111">    HttpStatus rejection = checkAdminToken(token);</span>
+<span class="pc bpc" id="L112" title="1 of 2 branches missed.">    if (rejection != null) {</span>
+<span class="nc" id="L113">      return ResponseEntity.status(rejection).build();</span>
     }
 
-<span class="fc" id="L112">    institutionService.delete(id);</span>
-<span class="fc" id="L113">    return ResponseEntity.noContent().build();</span>
+<span class="fc" id="L116">    institutionService.delete(id);</span>
+<span class="fc" id="L117">    return ResponseEntity.noContent().build();</span>
   }
 
   private HttpStatus checkAdminToken(String token) {
-<span class="pc bpc" id="L117" title="2 of 4 branches missed.">    if (adminToken == null || adminToken.isBlank()) {</span>
-<span class="nc" id="L118">      return HttpStatus.SERVICE_UNAVAILABLE;</span>
+<span class="pc bpc" id="L121" title="2 of 4 branches missed.">    if (adminToken == null || adminToken.isBlank()) {</span>
+<span class="nc" id="L122">      return HttpStatus.SERVICE_UNAVAILABLE;</span>
     }
-<span class="fc bfc" id="L120" title="All 2 branches covered.">    if (!adminToken.equals(token)) {</span>
-<span class="fc" id="L121">      return HttpStatus.FORBIDDEN;</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">    if (!adminToken.equals(token)) {</span>
+<span class="fc" id="L125">      return HttpStatus.FORBIDDEN;</span>
     }
-<span class="fc" id="L123">    return null;</span>
+<span class="fc" id="L127">    return null;</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
