@@ -7,6 +7,8 @@ import fr.avenirsesr.portfolio.backoffice.institution.domain.model.InstitutionDa
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.InstitutionImportSummary;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.input.InstitutionService;
 import fr.avenirsesr.portfolio.common.institution.domain.model.enums.EInstitutionType;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -41,7 +43,9 @@ public class InstitutionAdminController {
   @GetMapping
   public ResponseEntity<List<InstitutionSummaryDTO>> findAllInstitutions(
       @RequestParam(required = false) UUID parentId,
-      @RequestParam(required = false) EInstitutionType type,
+      @Parameter(schema = @Schema(ref = "#/components/schemas/EInstitutionType"))
+          @RequestParam(required = false)
+          EInstitutionType type,
       @RequestHeader(name = "X-ADMIN-TOKEN") String token) {
     HttpStatus rejection = checkAdminToken(token);
     if (rejection != null) {
