@@ -1,7 +1,7 @@
 package fr.avenirsesr.portfolio.backoffice.institution.application.adapter.controller;
 
 import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.dto.InstitutionImportSummaryResponse;
-import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.dto.InstitutionResponse;
+import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.dto.InstitutionSummaryDTO;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.InstitutionData;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.InstitutionImportSummary;
@@ -39,7 +39,7 @@ public class InstitutionAdminController {
 
   @PreAuthorize("hasAnyAuthority('primary-establishment:read','secondary-establishment:read')")
   @GetMapping
-  public ResponseEntity<List<InstitutionResponse>> findAllInstitutions(
+  public ResponseEntity<List<InstitutionSummaryDTO>> findAllInstitutions(
       @RequestParam(required = false) UUID parentId,
       @RequestParam(required = false) EInstitutionType type,
       @RequestHeader(name = "X-ADMIN-TOKEN") String token) {
@@ -49,12 +49,12 @@ public class InstitutionAdminController {
     }
 
     List<Institution> institutions = institutionService.findAll(parentId, type);
-    return ResponseEntity.ok(institutions.stream().map(InstitutionResponse::from).toList());
+    return ResponseEntity.ok(institutions.stream().map(InstitutionSummaryDTO::from).toList());
   }
 
   @PreAuthorize("hasAnyAuthority('primary-establishment:read','secondary-establishment:read')")
   @GetMapping("/{id}")
-  public ResponseEntity<InstitutionResponse> findInstitutionById(
+  public ResponseEntity<InstitutionSummaryDTO> findInstitutionById(
       @PathVariable UUID id, @RequestHeader(name = "X-ADMIN-TOKEN") String token) {
     HttpStatus rejection = checkAdminToken(token);
     if (rejection != null) {
@@ -62,7 +62,7 @@ public class InstitutionAdminController {
     }
 
     Institution institution = institutionService.findById(id);
-    return ResponseEntity.ok(InstitutionResponse.from(institution));
+    return ResponseEntity.ok(InstitutionSummaryDTO.from(institution));
   }
 
   @PreAuthorize("hasAnyAuthority('primary-establishment:create','secondary-establishment:create')")
@@ -87,7 +87,7 @@ public class InstitutionAdminController {
 
   @PreAuthorize("hasAnyAuthority('primary-establishment:update','secondary-establishment:update')")
   @PutMapping
-  public ResponseEntity<List<InstitutionResponse>> updateAllInstitutions(
+  public ResponseEntity<List<InstitutionSummaryDTO>> updateAllInstitutions(
       @RequestBody List<InstitutionData> institutions,
       @RequestHeader(name = "X-ADMIN-TOKEN") String token) {
     HttpStatus rejection = checkAdminToken(token);
@@ -97,7 +97,7 @@ public class InstitutionAdminController {
 
     log.info("Updating {} institution(s) via admin endpoint", institutions.size());
     List<Institution> updated = institutionService.updateAll(institutions);
-    return ResponseEntity.ok(updated.stream().map(InstitutionResponse::from).toList());
+    return ResponseEntity.ok(updated.stream().map(InstitutionSummaryDTO::from).toList());
   }
 
   @PreAuthorize("hasAnyAuthority('primary-establishment:delete','secondary-establishment:delete')")
