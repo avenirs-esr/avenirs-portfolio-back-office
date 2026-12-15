@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InstitutionAdminController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">avenirs-portfolio-back-office</a> &gt; <a href="index.source.html" class="el_package">fr.avenirsesr.portfolio.backoffice.institution.application.adapter.controller</a> &gt; <span class="el_source">InstitutionAdminController.java</span></div><h1>InstitutionAdminController.java</h1><pre class="source lang-java linenums">package fr.avenirsesr.portfolio.backoffice.institution.application.adapter.controller;
 
-import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.dto.InstitutionDetailsDTO;
 import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.dto.InstitutionImportSummaryResponse;
+import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.dto.InstitutionSummaryDTO;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.InstitutionData;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.InstitutionImportSummary;
@@ -39,7 +39,7 @@ public class InstitutionAdminController {
 
   @PreAuthorize(&quot;hasAnyAuthority('primary-establishment:read','secondary-establishment:read')&quot;)
   @GetMapping
-  public ResponseEntity&lt;List&lt;InstitutionDetailsDTO&gt;&gt; findAllInstitutions(
+  public ResponseEntity&lt;List&lt;InstitutionSummaryDTO&gt;&gt; findAllInstitutions(
       @RequestParam(required = false) UUID parentId,
       @RequestParam(required = false) EInstitutionType type,
       @RequestHeader(name = &quot;X-ADMIN-TOKEN&quot;) String token) {
@@ -49,12 +49,12 @@ public class InstitutionAdminController {
     }
 
 <span class="nc" id="L51">    List&lt;Institution&gt; institutions = institutionService.findAll(parentId, type);</span>
-<span class="nc" id="L52">    return ResponseEntity.ok(institutions.stream().map(InstitutionDetailsDTO::from).toList());</span>
+<span class="nc" id="L52">    return ResponseEntity.ok(institutions.stream().map(InstitutionSummaryDTO::from).toList());</span>
   }
 
   @PreAuthorize(&quot;hasAnyAuthority('primary-establishment:read','secondary-establishment:read')&quot;)
   @GetMapping(&quot;/{id}&quot;)
-  public ResponseEntity&lt;InstitutionDetailsDTO&gt; findInstitutionById(
+  public ResponseEntity&lt;InstitutionSummaryDTO&gt; findInstitutionById(
       @PathVariable UUID id, @RequestHeader(name = &quot;X-ADMIN-TOKEN&quot;) String token) {
 <span class="nc" id="L59">    HttpStatus rejection = checkAdminToken(token);</span>
 <span class="nc bnc" id="L60" title="All 2 branches missed.">    if (rejection != null) {</span>
@@ -62,7 +62,7 @@ public class InstitutionAdminController {
     }
 
 <span class="nc" id="L64">    Institution institution = institutionService.findById(id);</span>
-<span class="nc" id="L65">    return ResponseEntity.ok(InstitutionDetailsDTO.from(institution));</span>
+<span class="nc" id="L65">    return ResponseEntity.ok(InstitutionSummaryDTO.from(institution));</span>
   }
 
   @PreAuthorize(&quot;hasAnyAuthority('primary-establishment:create','secondary-establishment:create')&quot;)
@@ -87,7 +87,7 @@ public class InstitutionAdminController {
 
   @PreAuthorize(&quot;hasAnyAuthority('primary-establishment:update','secondary-establishment:update')&quot;)
   @PutMapping
-  public ResponseEntity&lt;List&lt;InstitutionDetailsDTO&gt;&gt; updateAllInstitutions(
+  public ResponseEntity&lt;List&lt;InstitutionSummaryDTO&gt;&gt; updateAllInstitutions(
       @RequestBody List&lt;InstitutionData&gt; institutions,
       @RequestHeader(name = &quot;X-ADMIN-TOKEN&quot;) String token) {
 <span class="fc" id="L93">    HttpStatus rejection = checkAdminToken(token);</span>
@@ -97,7 +97,7 @@ public class InstitutionAdminController {
 
 <span class="fc" id="L98">    log.info(&quot;Updating {} institution(s) via admin endpoint&quot;, institutions.size());</span>
 <span class="fc" id="L99">    List&lt;Institution&gt; updated = institutionService.updateAll(institutions);</span>
-<span class="fc" id="L100">    return ResponseEntity.ok(updated.stream().map(InstitutionDetailsDTO::from).toList());</span>
+<span class="fc" id="L100">    return ResponseEntity.ok(updated.stream().map(InstitutionSummaryDTO::from).toList());</span>
   }
 
   @PreAuthorize(&quot;hasAnyAuthority('primary-establishment:delete','secondary-establishment:delete')&quot;)
