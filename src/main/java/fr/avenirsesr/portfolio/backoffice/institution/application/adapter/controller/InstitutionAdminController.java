@@ -45,26 +45,14 @@ public class InstitutionAdminController {
       @RequestParam(required = false) UUID parentId,
       @Parameter(schema = @Schema(ref = "#/components/schemas/EInstitutionType"))
           @RequestParam(required = false)
-          EInstitutionType type,
-      @RequestHeader(name = "X-ADMIN-TOKEN") String token) {
-    HttpStatus rejection = checkAdminToken(token);
-    if (rejection != null) {
-      return ResponseEntity.status(rejection).build();
-    }
-
+          EInstitutionType type) {
     List<Institution> institutions = institutionService.findAll(parentId, type);
     return ResponseEntity.ok(institutions.stream().map(InstitutionSummaryDTO::from).toList());
   }
 
   @PreAuthorize("hasAnyAuthority('primary-establishment:read','secondary-establishment:read')")
   @GetMapping("/{id}")
-  public ResponseEntity<InstitutionSummaryDTO> findInstitutionById(
-      @PathVariable UUID id, @RequestHeader(name = "X-ADMIN-TOKEN") String token) {
-    HttpStatus rejection = checkAdminToken(token);
-    if (rejection != null) {
-      return ResponseEntity.status(rejection).build();
-    }
-
+  public ResponseEntity<InstitutionSummaryDTO> findInstitutionById(@PathVariable UUID id) {
     Institution institution = institutionService.findById(id);
     return ResponseEntity.ok(InstitutionSummaryDTO.from(institution));
   }
@@ -106,7 +94,7 @@ public class InstitutionAdminController {
 
   @PreAuthorize("hasAnyAuthority('primary-establishment:delete','secondary-establishment:delete')")
   @DeleteMapping("/{id}")
-  public ResponseEntity<Void> delete(
+  public ResponseEntity<Void> deleteInstitution(
       @PathVariable UUID id, @RequestHeader(name = "X-ADMIN-TOKEN") String token) {
     HttpStatus rejection = checkAdminToken(token);
     if (rejection != null) {
