@@ -23,8 +23,11 @@ import fr.avenirsesr.portfolio.common.validation.domain.utils.FieldValidationUti
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,11 +43,30 @@ public class InstitutionAdministratorServiceImpl implements InstitutionAdministr
   private final AvenirsSecurityClient avenirsSecurityClient;
 
   @Override
-  public List<InstitutionAdministrator> getInstitutionAdministrators(UUID institutionId) {
+  public List<ExternalUser> getInstitutionAdministrators(UUID institutionId) {
     FieldValidationUtils.requireNotNull("institutionId", institutionId);
     institutionRepository.findById(institutionId).orElseThrow(InstitutionNotFoundException::new);
 
-    return institutionAdministratorRepository.findByInstitution(institutionId);
+    List<InstitutionAdministrator> administrators =
+        institutionAdministratorRepository.findByInstitution(institutionId);
+    List<UUID> userIds =
+        administrators.stream()
+            .map(InstitutionAdministrator::getExternalUserId)
+            .distinct()
+            .toList();
+    Map<UUID, ExternalUser> users =
+        externalUserRepository.findAllById(userIds).stream()
+            .collect(Collectors.toMap(ExternalUser::getId, Function.identity()));
+    return administrators.stream()
+        .map(
+            administrator -> {
+              ExternalUser user = users.get(administrator.getExternalUserId());
+              if (user == null) {
+                throw new ExternalUserNotFoundException();
+              }
+              return user;
+            })
+        .toList();
   }
 
   @Override

@@ -11,7 +11,7 @@ import fr.avenirsesr.portfolio.common.user.domain.model.enums.EUserStatus;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-class InstitutionAdministratorApplicationMapperTest {
+class InstitutionAdministratorUserApplicationMapperTest {
 
   @Test
   void shouldMapAdministratorUser() {
@@ -29,7 +29,7 @@ class InstitutionAdministratorApplicationMapperTest {
             EUserStatus.ACTIVE);
     BddLogger.when("mapping the administrator to a user DTO");
     InstitutionAdministratorUserDTO result =
-        InstitutionAdministratorApplicationMapper.toUserDto(user);
+        InstitutionAdministratorUserApplicationMapper.toDto(user);
 
     BddLogger.then("the DTO contains the user details");
     assertThat(result)

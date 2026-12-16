@@ -176,11 +176,6 @@ public class ExternalUserServiceImpl implements ExternalUserService {
   }
 
   @Override
-  public List<ExternalUser> getByIds(List<UUID> ids) {
-    return externalUserRepository.findAllById(ids);
-  }
-
-  @Override
   public Optional<ExternalUser> getByEppn(String eppn) {
     return externalUserRepository.findByEppn(eppn);
   }

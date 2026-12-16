@@ -39,8 +39,6 @@ public interface ExternalUserService {
 
   Optional<ExternalUser> getById(UUID id);
 
-  List<ExternalUser> getByIds(List<UUID> ids);
-
   Optional<ExternalUser> getByEppn(String eppn);
 
   ExternalUser activateByEppn(String eppn);

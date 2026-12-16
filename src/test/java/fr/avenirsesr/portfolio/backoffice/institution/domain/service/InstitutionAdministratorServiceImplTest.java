@@ -365,21 +365,49 @@ public class InstitutionAdministratorServiceImplTest {
 
     @Test
     void shouldReturnAdministratorsForTheInstitution() {
-      BddLogger.given("an institution with an administrator assignment");
+      BddLogger.given("an institution with two administrator assignments");
       UUID institutionId = UUID.randomUUID();
       Institution institution = primaryInstitution(institutionId);
-      InstitutionAdministrator administrator =
-          InstitutionAdministrator.create(UUID.randomUUID(), institution, UUID.randomUUID());
+      ExternalUser first = staffUser();
+      ExternalUser second = staffUser();
+      InstitutionAdministrator firstAssignment =
+          InstitutionAdministrator.create(first.getId(), institution, UUID.randomUUID());
+      InstitutionAdministrator secondAssignment =
+          InstitutionAdministrator.create(second.getId(), institution, UUID.randomUUID());
       when(institutionRepository.findById(institutionId)).thenReturn(Optional.of(institution));
       when(institutionAdministratorRepository.findByInstitution(institutionId))
-          .thenReturn(List.of(administrator));
+          .thenReturn(List.of(firstAssignment, secondAssignment));
+      when(externalUserRepository.findAllById(List.of(first.getId(), second.getId())))
+          .thenReturn(List.of(second, first));
 
       BddLogger.when("getting the institution administrators");
-      List<InstitutionAdministrator> result = service.getInstitutionAdministrators(institutionId);
+      List<ExternalUser> result = service.getInstitutionAdministrators(institutionId);
 
-      BddLogger.then("the assignments returned by the repository are returned");
-      assertThat(result).containsExactly(administrator);
+      BddLogger.then("the users are returned in assignment order");
+      assertThat(result)
+          .extracting(ExternalUser::getId)
+          .containsExactly(first.getId(), second.getId());
       verify(institutionAdministratorRepository).findByInstitution(institutionId);
+    }
+
+    @Test
+    void shouldRejectMissingAdministratorUser() {
+      BddLogger.given("an assignment referencing an unknown external user");
+      UUID institutionId = UUID.randomUUID();
+      Institution institution = primaryInstitution(institutionId);
+      UUID externalUserId = UUID.randomUUID();
+      when(institutionRepository.findById(institutionId)).thenReturn(Optional.of(institution));
+      when(institutionAdministratorRepository.findByInstitution(institutionId))
+          .thenReturn(
+              List.of(
+                  InstitutionAdministrator.create(externalUserId, institution, UUID.randomUUID())));
+      when(externalUserRepository.findAllById(List.of(externalUserId))).thenReturn(List.of());
+
+      BddLogger.when("getting the institution administrators");
+      BddLogger.then("the missing user is reported");
+      assertThrows(
+          ExternalUserNotFoundException.class,
+          () -> service.getInstitutionAdministrators(institutionId));
     }
 
     @Test
