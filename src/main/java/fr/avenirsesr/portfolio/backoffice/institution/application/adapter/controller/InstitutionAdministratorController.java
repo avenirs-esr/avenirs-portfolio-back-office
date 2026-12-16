@@ -4,6 +4,7 @@ import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.dto.De
 import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.dto.InstitutionAdministratorDTO;
 import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.mapper.InstitutionAdministratorApplicationMapper;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
+import fr.avenirsesr.portfolio.backoffice.institution.domain.model.InstitutionAdministrator;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.input.InstitutionAdministratorService;
 import java.util.List;
 import java.util.UUID;
@@ -20,6 +21,16 @@ import org.springframework.web.bind.annotation.*;
 public class InstitutionAdministratorController {
 
   private final InstitutionAdministratorService institutionAdministratorService;
+
+  @GetMapping("/{institutionId}")
+  @PreAuthorize("hasAuthority('rbac:read')")
+  public ResponseEntity<List<InstitutionAdministratorDTO>> getInstitutionAdministrators(
+      @PathVariable UUID institutionId) {
+    List<InstitutionAdministrator> administrators =
+        institutionAdministratorService.getInstitutionAdministrators(institutionId);
+    return ResponseEntity.ok(
+        InstitutionAdministratorApplicationMapper.toDTOsAdministrators(administrators));
+  }
 
   @PreAuthorize("hasAuthority('rbac:assign')")
   @PostMapping("/{userId}")

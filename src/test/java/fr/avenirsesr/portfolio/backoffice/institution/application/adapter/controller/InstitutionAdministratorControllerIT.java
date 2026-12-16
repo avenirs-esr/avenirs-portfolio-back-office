@@ -2,8 +2,10 @@ package fr.avenirsesr.portfolio.backoffice.institution.application.adapter.contr
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.is;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -14,6 +16,7 @@ import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.ExternalUser
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.repository.ExternalUserRepository;
 import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.dto.DesignateInstitutionAdministratorRequest;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
+import fr.avenirsesr.portfolio.backoffice.institution.domain.model.InstitutionAdministrator;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionAdministratorRepository;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
 import fr.avenirsesr.portfolio.backoffice.shared.domain.port.output.client.AvenirsSecurityClient;
@@ -88,6 +91,51 @@ public class InstitutionAdministratorControllerIT extends ContainerConfiguration
                             .toList())))
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(payload)));
+  }
+
+  private ResultActions getAs(String path, EPermission... permissions) throws Exception {
+    return mockMvc.perform(
+        get(path)
+            .header("X-Forwarded-For", "203.0.113.10")
+            .with(
+                authentication(
+                    new HmacAuthenticationToken(
+                        STAFF_EPPN,
+                        Arrays.stream(permissions)
+                            .map(permission -> new SimpleGrantedAuthority(permission.authority()))
+                            .toList())))
+            .accept(MediaType.APPLICATION_JSON));
+  }
+
+  @Nested
+  class WhenGettingInstitutionAdministrators {
+
+    @Test
+    void shouldReturnAdministratorsOfTheRequestedInstitution() throws Exception {
+      BddLogger.given("an institution with a persisted administrator assignment");
+      Institution institution = institutionRepository.findByUai(RENNES_UAI).orElseThrow();
+      UUID institutionId = institution.getId();
+      institutionAdministratorRepository.save(
+          InstitutionAdministrator.create(UUID.randomUUID(), institution, UUID.randomUUID()));
+
+      BddLogger.when("getting its administrators with the rbac:read permission");
+      BddLogger.then("the institution details are returned");
+      getAs(path(institutionId), EPermission.PERM_RBAC_READ)
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$[0].id", is(institutionId.toString())))
+          .andExpect(jsonPath("$[0].name", is(institution.getName())))
+          .andExpect(jsonPath("$[0].uai", is(RENNES_UAI)));
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenCallerDoesNotHaveReadPermission() throws Exception {
+      BddLogger.given("a caller without the rbac:read permission");
+      UUID institutionId = institutionIdOf(RENNES_UAI);
+
+      BddLogger.when("getting the institution administrators");
+      BddLogger.then("the request is forbidden");
+      getAs(path(institutionId), EPermission.PERM_RBAC_ASSIGN).andExpect(status().isForbidden());
+    }
   }
 
   @Nested

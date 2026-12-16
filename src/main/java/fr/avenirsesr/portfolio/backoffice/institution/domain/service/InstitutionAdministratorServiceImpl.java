@@ -40,6 +40,11 @@ public class InstitutionAdministratorServiceImpl implements InstitutionAdministr
   private final AvenirsSecurityClient avenirsSecurityClient;
 
   @Override
+  public List<InstitutionAdministrator> getInstitutionAdministrators(UUID institutionId) {
+    return institutionAdministratorRepository.findByInstitution(institutionId);
+  }
+
+  @Override
   public List<Institution> designate(UUID userId, List<UUID> institutionIds) {
     FieldValidationUtils.requireNotNull("userId", userId);
     FieldValidationUtils.requireNotNull("institutionIds", institutionIds);
