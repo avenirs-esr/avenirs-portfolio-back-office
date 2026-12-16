@@ -1,7 +1,7 @@
 package fr.avenirsesr.portfolio.backoffice.institution.infrastructure.adapter.service;
 
+import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.ExternalUser;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
-import fr.avenirsesr.portfolio.backoffice.institution.domain.model.InstitutionAdministrator;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.input.InstitutionAdministratorService;
 import java.util.List;
 import java.util.UUID;
@@ -16,7 +16,7 @@ public class TransactionalInstitutionAdministratorService
 
   @Override
   @Transactional(readOnly = true)
-  public List<InstitutionAdministrator> getInstitutionAdministrators(UUID institutionId) {
+  public List<ExternalUser> getInstitutionAdministrators(UUID institutionId) {
     return delegate.getInstitutionAdministrators(institutionId);
   }
 
