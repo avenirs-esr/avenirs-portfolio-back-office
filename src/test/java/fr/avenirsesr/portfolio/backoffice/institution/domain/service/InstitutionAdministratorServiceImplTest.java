@@ -45,6 +45,28 @@ public class InstitutionAdministratorServiceImplTest {
 
   @InjectMocks private InstitutionAdministratorServiceImpl service;
 
+  @Nested
+  class WhenGettingInstitutionAdministrators {
+
+    @Test
+    void shouldReturnAdministratorsForTheInstitution() {
+      BddLogger.given("an institution with an administrator assignment");
+      UUID institutionId = UUID.randomUUID();
+      InstitutionAdministrator administrator =
+          InstitutionAdministrator.create(
+              UUID.randomUUID(), primaryInstitution(institutionId), UUID.randomUUID());
+      when(institutionAdministratorRepository.findByInstitution(institutionId))
+          .thenReturn(List.of(administrator));
+
+      BddLogger.when("getting the institution administrators");
+      List<InstitutionAdministrator> result = service.getInstitutionAdministrators(institutionId);
+
+      BddLogger.then("the assignments returned by the repository are returned");
+      assertThat(result).containsExactly(administrator);
+      verify(institutionAdministratorRepository).findByInstitution(institutionId);
+    }
+  }
+
   private static ExternalUser staffUser() {
     return externalUser(Set.of(EUserCategory.STAFF));
   }
