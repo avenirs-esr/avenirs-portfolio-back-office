@@ -41,6 +41,9 @@ public class InstitutionAdministratorServiceImpl implements InstitutionAdministr
 
   @Override
   public List<InstitutionAdministrator> getInstitutionAdministrators(UUID institutionId) {
+    FieldValidationUtils.requireNotNull("institutionId", institutionId);
+    institutionRepository.findById(institutionId).orElseThrow(InstitutionNotFoundException::new);
+
     return institutionAdministratorRepository.findByInstitution(institutionId);
   }
 
