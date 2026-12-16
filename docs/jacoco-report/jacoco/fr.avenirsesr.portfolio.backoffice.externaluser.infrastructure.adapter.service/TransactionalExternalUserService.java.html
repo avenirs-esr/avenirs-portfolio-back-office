@@ -71,18 +71,24 @@ public class TransactionalExternalUserService implements ExternalUserService {
   }
 
   @Override
+  @Transactional(readOnly = true)
+  public List&lt;ExternalUser&gt; getByIds(List&lt;UUID&gt; ids) {
+<span class="fc" id="L76">    return delegate.getByIds(ids);</span>
+  }
+
+  @Override
   public Optional&lt;ExternalUser&gt; getByEppn(String eppn) {
-<span class="nc" id="L75">    return delegate.getByEppn(eppn);</span>
+<span class="nc" id="L81">    return delegate.getByEppn(eppn);</span>
   }
 
   @Override
   public ExternalUser activateByEppn(String eppn) {
-<span class="nc" id="L80">    return delegate.activateByEppn(eppn);</span>
+<span class="nc" id="L86">    return delegate.activateByEppn(eppn);</span>
   }
 
   @Override
   public void delete(UUID id) {
-<span class="nc" id="L85">    delegate.delete(id);</span>
-<span class="nc" id="L86">  }</span>
+<span class="nc" id="L91">    delegate.delete(id);</span>
+<span class="nc" id="L92">  }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
