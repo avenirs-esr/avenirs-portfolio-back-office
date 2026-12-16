@@ -4,6 +4,7 @@ import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.dto.De
 import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.dto.InstitutionAdministratorDTO;
 import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.mapper.InstitutionAdministratorApplicationMapper;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
+import fr.avenirsesr.portfolio.backoffice.institution.domain.model.InstitutionAdministrator;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.input.InstitutionAdministratorService;
 import java.util.List;
 import java.util.UUID;
@@ -13,7 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-<span class="fc" id="L16">@Slf4j</span>
+<span class="fc" id="L17">@Slf4j</span>
 @RequiredArgsConstructor
 @RestController
 @RequestMapping(&quot;back-office/institutions/administrators&quot;)
@@ -21,19 +22,29 @@ public class InstitutionAdministratorController {
 
   private final InstitutionAdministratorService institutionAdministratorService;
 
+  @GetMapping(&quot;/{institutionId}&quot;)
+  @PreAuthorize(&quot;hasAuthority('rbac:read')&quot;)
+  public ResponseEntity&lt;List&lt;InstitutionAdministratorDTO&gt;&gt; getInstitutionAdministrators(
+      @PathVariable UUID institutionId) {
+<span class="fc" id="L29">    List&lt;InstitutionAdministrator&gt; administrators =</span>
+<span class="fc" id="L30">        institutionAdministratorService.getInstitutionAdministrators(institutionId);</span>
+<span class="fc" id="L31">    return ResponseEntity.ok(</span>
+<span class="fc" id="L32">        InstitutionAdministratorApplicationMapper.toDTOsAdministrators(administrators));</span>
+  }
+
   @PreAuthorize(&quot;hasAuthority('rbac:assign')&quot;)
   @PostMapping(&quot;/{userId}&quot;)
   public ResponseEntity&lt;List&lt;InstitutionAdministratorDTO&gt;&gt; designateInstitutionAdministrator(
       @PathVariable UUID userId, @RequestBody DesignateInstitutionAdministratorRequest request) {
-<span class="fc" id="L28">    log.debug(</span>
+<span class="fc" id="L39">    log.debug(</span>
         &quot;Received request to designate user {} as administrator of institutions {}&quot;,
         userId,
-<span class="fc" id="L31">        request.institutionIds());</span>
+<span class="fc" id="L42">        request.institutionIds());</span>
 
-<span class="fc" id="L33">    List&lt;Institution&gt; administered =</span>
-<span class="fc" id="L34">        institutionAdministratorService.designate(userId, request.institutionIds());</span>
+<span class="fc" id="L44">    List&lt;Institution&gt; administered =</span>
+<span class="fc" id="L45">        institutionAdministratorService.designate(userId, request.institutionIds());</span>
 
-<span class="fc" id="L36">    return ResponseEntity.ok(InstitutionAdministratorApplicationMapper.toDTOs(administered));</span>
+<span class="fc" id="L47">    return ResponseEntity.ok(InstitutionAdministratorApplicationMapper.toDTOs(administered));</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
