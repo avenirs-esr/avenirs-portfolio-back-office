@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.avenirsesr.portfolio.backoffice.ContainerConfigurationTest;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.ExternalUser;
+import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.enums.EExternalSource;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.repository.ExternalUserRepository;
 import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.dto.DesignateInstitutionAdministratorRequest;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
@@ -21,11 +22,14 @@ import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.reposit
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
 import fr.avenirsesr.portfolio.backoffice.shared.domain.port.output.client.AvenirsSecurityClient;
 import fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.seeder.SeederRunner;
+import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.security.accesscontrol.domain.model.enums.EPermission;
 import fr.avenirsesr.portfolio.common.security.infrastructure.adapter.model.HmacAuthenticationToken;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
+import fr.avenirsesr.portfolio.common.user.domain.model.enums.EUserStatus;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Nested;
@@ -115,16 +119,92 @@ public class InstitutionAdministratorControllerIT extends ContainerConfiguration
       BddLogger.given("an institution with a persisted administrator assignment");
       Institution institution = institutionRepository.findByUai(RENNES_UAI).orElseThrow();
       UUID institutionId = institution.getId();
+      ExternalUser administrator = externalUserRepository.findByEppn(STAFF_EPPN).orElseThrow();
+      institutionAdministratorRepository.save(
+          InstitutionAdministrator.create(administrator.getId(), institution, UUID.randomUUID()));
+
+      BddLogger.when("getting its administrators with the rbac:read permission");
+      BddLogger.then("the administrator details are returned without institution details");
+      getAs(
+              "/back-office/institutions/" + institutionId + "/administrators",
+              EPermission.PERM_RBAC_READ)
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$[0].externalUserId", is(administrator.getId().toString())))
+          .andExpect(jsonPath("$[0].userId").doesNotExist())
+          .andExpect(jsonPath("$[0].firstName", is(administrator.getFirstName())))
+          .andExpect(jsonPath("$[0].lastName", is(administrator.getLastName())))
+          .andExpect(jsonPath("$[0].email", is(administrator.getEmail())))
+          .andExpect(jsonPath("$[0].institution").doesNotExist());
+    }
+
+    @Test
+    void shouldMatchEachAdministratorToTheirUserDetails() throws Exception {
+      BddLogger.given("an institution with two administrators");
+      Institution institution = institutionRepository.findByUai(RENNES_UAI).orElseThrow();
+      ExternalUser first = externalUserRepository.findByEppn(STAFF_EPPN).orElseThrow();
+      ExternalUser second =
+          externalUserRepository.save(
+              ExternalUser.create(
+                  "second.admin@example.test",
+                  "second-admin",
+                  EExternalSource.BACK_OFFICE,
+                  RENNES_UAI,
+                  Set.of(EUserCategory.STAFF),
+                  "second.admin@example.test",
+                  "Camille",
+                  "Martin",
+                  EUserStatus.ACTIVE));
+      institutionAdministratorRepository.save(
+          InstitutionAdministrator.create(first.getId(), institution, UUID.randomUUID()));
+      institutionAdministratorRepository.save(
+          InstitutionAdministrator.create(second.getId(), institution, UUID.randomUUID()));
+
+      BddLogger.when("getting the institution administrators");
+      BddLogger.then("each administrator has their own user details");
+      getAs(
+              "/back-office/institutions/" + institution.getId() + "/administrators",
+              EPermission.PERM_RBAC_READ)
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.length()", is(2)))
+          .andExpect(
+              jsonPath(
+                  "$[?(@.externalUserId == '" + first.getId() + "')].firstName",
+                  contains(first.getFirstName())))
+          .andExpect(
+              jsonPath(
+                  "$[?(@.externalUserId == '" + first.getId() + "')].lastName",
+                  contains(first.getLastName())))
+          .andExpect(
+              jsonPath(
+                  "$[?(@.externalUserId == '" + first.getId() + "')].email",
+                  contains(first.getEmail())))
+          .andExpect(
+              jsonPath(
+                  "$[?(@.externalUserId == '" + second.getId() + "')].firstName",
+                  contains(second.getFirstName())))
+          .andExpect(
+              jsonPath(
+                  "$[?(@.externalUserId == '" + second.getId() + "')].lastName",
+                  contains(second.getLastName())))
+          .andExpect(
+              jsonPath(
+                  "$[?(@.externalUserId == '" + second.getId() + "')].email",
+                  contains(second.getEmail())));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenAdministratorUserIsMissing() throws Exception {
+      BddLogger.given("an administrator assignment referencing a missing user");
+      Institution institution = institutionRepository.findByUai(RENNES_UAI).orElseThrow();
       institutionAdministratorRepository.save(
           InstitutionAdministrator.create(UUID.randomUUID(), institution, UUID.randomUUID()));
 
-      BddLogger.when("getting its administrators with the rbac:read permission");
-      BddLogger.then("the institution details are returned");
-      getAs(path(institutionId), EPermission.PERM_RBAC_READ)
-          .andExpect(status().isOk())
-          .andExpect(jsonPath("$[0].id", is(institutionId.toString())))
-          .andExpect(jsonPath("$[0].name", is(institution.getName())))
-          .andExpect(jsonPath("$[0].uai", is(RENNES_UAI)));
+      BddLogger.when("getting the institution administrators");
+      BddLogger.then("the missing user is reported");
+      getAs(
+              "/back-office/institutions/" + institution.getId() + "/administrators",
+              EPermission.PERM_RBAC_READ)
+          .andExpect(status().isNotFound());
     }
 
     @Test
@@ -134,7 +214,37 @@ public class InstitutionAdministratorControllerIT extends ContainerConfiguration
 
       BddLogger.when("getting the institution administrators");
       BddLogger.then("the request is forbidden");
-      getAs(path(institutionId), EPermission.PERM_RBAC_ASSIGN).andExpect(status().isForbidden());
+      getAs(
+              "/back-office/institutions/" + institutionId + "/administrators",
+              EPermission.PERM_RBAC_ASSIGN)
+          .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoAdministratorsAreAssigned() throws Exception {
+      BddLogger.given("an institution without administrator assignments");
+      UUID institutionId = institutionIdOf(RENNES_UAI);
+
+      BddLogger.when("getting its administrators");
+      BddLogger.then("an empty list is returned");
+      getAs(
+              "/back-office/institutions/" + institutionId + "/administrators",
+              EPermission.PERM_RBAC_READ)
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenInstitutionDoesNotExist() throws Exception {
+      BddLogger.given("an unknown institution ID");
+      UUID institutionId = UUID.randomUUID();
+
+      BddLogger.when("getting its administrators");
+      BddLogger.then("the institution is reported as missing");
+      getAs(
+              "/back-office/institutions/" + institutionId + "/administrators",
+              EPermission.PERM_RBAC_READ)
+          .andExpect(status().isNotFound());
     }
   }
 

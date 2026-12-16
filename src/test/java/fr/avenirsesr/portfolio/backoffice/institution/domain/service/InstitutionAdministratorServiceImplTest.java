@@ -3,6 +3,7 @@ package fr.avenirsesr.portfolio.backoffice.institution.domain.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.*;
 
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.ExternalUser;
@@ -19,6 +20,7 @@ import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.reposit
 import fr.avenirsesr.portfolio.backoffice.shared.domain.port.input.service.LoggedInExternalUserService;
 import fr.avenirsesr.portfolio.backoffice.shared.domain.port.output.client.AvenirsSecurityClient;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
+import fr.avenirsesr.portfolio.common.error.domain.exception.FieldValidationException;
 import fr.avenirsesr.portfolio.common.institution.domain.model.enums.EInstitutionType;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import fr.avenirsesr.portfolio.common.user.domain.exceptions.ExternalUserNotFoundException;
@@ -44,28 +46,6 @@ public class InstitutionAdministratorServiceImplTest {
   @Mock private AvenirsSecurityClient roleGranter;
 
   @InjectMocks private InstitutionAdministratorServiceImpl service;
-
-  @Nested
-  class WhenGettingInstitutionAdministrators {
-
-    @Test
-    void shouldReturnAdministratorsForTheInstitution() {
-      BddLogger.given("an institution with an administrator assignment");
-      UUID institutionId = UUID.randomUUID();
-      InstitutionAdministrator administrator =
-          InstitutionAdministrator.create(
-              UUID.randomUUID(), primaryInstitution(institutionId), UUID.randomUUID());
-      when(institutionAdministratorRepository.findByInstitution(institutionId))
-          .thenReturn(List.of(administrator));
-
-      BddLogger.when("getting the institution administrators");
-      List<InstitutionAdministrator> result = service.getInstitutionAdministrators(institutionId);
-
-      BddLogger.then("the assignments returned by the repository are returned");
-      assertThat(result).containsExactly(administrator);
-      verify(institutionAdministratorRepository).findByInstitution(institutionId);
-    }
-  }
 
   private static ExternalUser staffUser() {
     return externalUser(Set.of(EUserCategory.STAFF));
@@ -377,6 +357,55 @@ public class InstitutionAdministratorServiceImplTest {
       List<UUID> result = service.administeredInstitutionIds();
 
       assertThat(result).containsExactly(primaryId, secondaryId);
+    }
+  }
+
+  @Nested
+  class WhenGettingInstitutionAdministrators {
+
+    @Test
+    void shouldReturnAdministratorsForTheInstitution() {
+      BddLogger.given("an institution with an administrator assignment");
+      UUID institutionId = UUID.randomUUID();
+      Institution institution = primaryInstitution(institutionId);
+      InstitutionAdministrator administrator =
+          InstitutionAdministrator.create(UUID.randomUUID(), institution, UUID.randomUUID());
+      when(institutionRepository.findById(institutionId)).thenReturn(Optional.of(institution));
+      when(institutionAdministratorRepository.findByInstitution(institutionId))
+          .thenReturn(List.of(administrator));
+
+      BddLogger.when("getting the institution administrators");
+      List<InstitutionAdministrator> result = service.getInstitutionAdministrators(institutionId);
+
+      BddLogger.then("the assignments returned by the repository are returned");
+      assertThat(result).containsExactly(administrator);
+      verify(institutionAdministratorRepository).findByInstitution(institutionId);
+    }
+
+    @Test
+    void shouldRejectUnknownInstitutionId() {
+      BddLogger.given("an unknown institution ID");
+      UUID institutionId = UUID.randomUUID();
+      when(institutionRepository.findById(institutionId)).thenReturn(Optional.empty());
+
+      BddLogger.when("getting its administrators");
+      BddLogger.then("the institution is reported as missing without querying assignments");
+      assertThrows(
+          InstitutionNotFoundException.class,
+          () -> service.getInstitutionAdministrators(institutionId));
+      verifyNoInteractions(institutionAdministratorRepository);
+    }
+
+    @Test
+    void shouldRejectNullInstitutionId() {
+      BddLogger.given("a missing institution ID");
+
+      BddLogger.when("getting its administrators");
+      BddLogger.then("the ID is rejected without querying the repository");
+      assertThrows(
+          FieldValidationException.class, () -> service.getInstitutionAdministrators(null));
+      verifyNoInteractions(institutionRepository);
+      verifyNoInteractions(institutionAdministratorRepository);
     }
   }
 }

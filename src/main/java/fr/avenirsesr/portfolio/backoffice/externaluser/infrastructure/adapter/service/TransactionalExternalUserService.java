@@ -71,6 +71,12 @@ public class TransactionalExternalUserService implements ExternalUserService {
   }
 
   @Override
+  @Transactional(readOnly = true)
+  public List<ExternalUser> getByIds(List<UUID> ids) {
+    return delegate.getByIds(ids);
+  }
+
+  @Override
   public Optional<ExternalUser> getByEppn(String eppn) {
     return delegate.getByEppn(eppn);
   }

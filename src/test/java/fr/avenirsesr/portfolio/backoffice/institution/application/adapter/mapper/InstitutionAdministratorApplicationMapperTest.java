@@ -2,41 +2,39 @@ package fr.avenirsesr.portfolio.backoffice.institution.application.adapter.mappe
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.dto.InstitutionAdministratorDTO;
-import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
-import fr.avenirsesr.portfolio.backoffice.institution.domain.model.InstitutionAdministrator;
-import fr.avenirsesr.portfolio.common.institution.domain.model.enums.EInstitutionType;
+import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.ExternalUser;
+import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.enums.EExternalSource;
+import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.dto.InstitutionAdministratorUserDTO;
+import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
-import java.util.List;
-import java.util.UUID;
+import fr.avenirsesr.portfolio.common.user.domain.model.enums.EUserStatus;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class InstitutionAdministratorApplicationMapperTest {
 
   @Test
-  void shouldMapAdministratorAssignmentsToInstitutionDtos() {
-    BddLogger.given("administrator assignments associated with an institution");
-    UUID institutionId = UUID.randomUUID();
-    Institution institution =
-        Institution.create(
-            institutionId,
-            "Université de Rennes",
-            "UR",
+  void shouldMapAdministratorUser() {
+    BddLogger.given("an administrator user");
+    ExternalUser user =
+        ExternalUser.create(
+            "ethan.perrin@university.com",
+            "TEACH-EP-09",
+            EExternalSource.BACK_OFFICE,
             "0350001A",
-            "13000550100015",
-            EInstitutionType.PRIMARY,
-            null);
-    InstitutionAdministrator administrator =
-        InstitutionAdministrator.create(UUID.randomUUID(), institution, UUID.randomUUID());
+            Set.of(EUserCategory.STAFF),
+            "ethan.perrin@university.com",
+            "Ethan",
+            "Perrin",
+            EUserStatus.ACTIVE);
+    BddLogger.when("mapping the administrator to a user DTO");
+    InstitutionAdministratorUserDTO result =
+        InstitutionAdministratorApplicationMapper.toUserDto(user);
 
-    BddLogger.when("mapping the administrator assignments to DTOs");
-    List<InstitutionAdministratorDTO> result =
-        InstitutionAdministratorApplicationMapper.toDTOsAdministrators(List.of(administrator));
-
-    BddLogger.then("the DTO contains the associated institution details");
+    BddLogger.then("the DTO contains the user details");
     assertThat(result)
-        .containsExactly(
-            new InstitutionAdministratorDTO(
-                institutionId, "Université de Rennes", "UR", "0350001A", EInstitutionType.PRIMARY));
+        .isEqualTo(
+            new InstitutionAdministratorUserDTO(
+                user.getId(), "Ethan", "Perrin", "ethan.perrin@university.com"));
   }
 }
