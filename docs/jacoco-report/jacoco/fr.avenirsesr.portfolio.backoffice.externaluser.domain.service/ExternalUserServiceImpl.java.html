@@ -176,32 +176,27 @@ public class ExternalUserServiceImpl implements ExternalUserService {
   }
 
   @Override
-  public List&lt;ExternalUser&gt; getByIds(List&lt;UUID&gt; ids) {
-<span class="fc" id="L180">    return externalUserRepository.findAllById(ids);</span>
-  }
-
-  @Override
   public Optional&lt;ExternalUser&gt; getByEppn(String eppn) {
-<span class="fc" id="L185">    return externalUserRepository.findByEppn(eppn);</span>
+<span class="fc" id="L180">    return externalUserRepository.findByEppn(eppn);</span>
   }
 
   @Override
   public ExternalUser activateByEppn(String eppn) {
-<span class="fc" id="L190">    var externalUser =</span>
-<span class="fc" id="L191">        externalUserRepository.findByEppn(eppn).orElseThrow(ExternalUserNotFoundException::new);</span>
+<span class="fc" id="L185">    var externalUser =</span>
+<span class="fc" id="L186">        externalUserRepository.findByEppn(eppn).orElseThrow(ExternalUserNotFoundException::new);</span>
 
-<span class="pc bpc" id="L193" title="1 of 4 branches missed.">    if (!externalUser.isActive() || externalUser.getActivatedAt() == null) {</span>
-<span class="fc" id="L194">      externalUser.activate(Instant.now());</span>
-<span class="fc" id="L195">      externalUserRepository.save(externalUser);</span>
+<span class="pc bpc" id="L188" title="1 of 4 branches missed.">    if (!externalUser.isActive() || externalUser.getActivatedAt() == null) {</span>
+<span class="fc" id="L189">      externalUser.activate(Instant.now());</span>
+<span class="fc" id="L190">      externalUserRepository.save(externalUser);</span>
     }
-<span class="fc" id="L197">    return externalUser;</span>
+<span class="fc" id="L192">    return externalUser;</span>
   }
 
   @Override
   public void delete(UUID id) {
-<span class="nc" id="L202">    ExternalUser externalUser =</span>
-<span class="nc" id="L203">        externalUserRepository.findById(id).orElseThrow(ExternalUserNotFoundException::new);</span>
-<span class="nc" id="L204">    externalUserRepository.removeFromDatabase(externalUser);</span>
-<span class="nc" id="L205">  }</span>
+<span class="nc" id="L197">    ExternalUser externalUser =</span>
+<span class="nc" id="L198">        externalUserRepository.findById(id).orElseThrow(ExternalUserNotFoundException::new);</span>
+<span class="nc" id="L199">    externalUserRepository.removeFromDatabase(externalUser);</span>
+<span class="nc" id="L200">  }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
