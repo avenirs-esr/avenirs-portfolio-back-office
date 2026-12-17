@@ -1,6 +1,7 @@
 package fr.avenirsesr.portfolio.backoffice.institution.application.adapter.controller;
 
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.ExternalUser;
+import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.dto.AddInstitutionAdministratorsRequest;
 import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.dto.DesignateInstitutionAdministratorRequest;
 import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.dto.InstitutionAdministratorDTO;
 import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.dto.InstitutionAdministratorUserDTO;
@@ -31,6 +32,23 @@ public class InstitutionAdministratorController {
     log.debug("Received request to get administrators for institution {}", institutionId);
     List<ExternalUser> administrators =
         institutionAdministratorService.getInstitutionAdministrators(institutionId);
+    return ResponseEntity.ok(
+        administrators.stream().map(InstitutionAdministratorUserApplicationMapper::toDto).toList());
+  }
+
+  @PreAuthorize("hasAuthority('rbac:assign')")
+  @PostMapping("/{institutionId}/administrators")
+  public ResponseEntity<List<InstitutionAdministratorUserDTO>> addInstitutionAdministrators(
+      @PathVariable UUID institutionId, @RequestBody AddInstitutionAdministratorsRequest request) {
+    log.debug(
+        "Received request to add users {} as administrators for institution {}",
+        request.externalUserIds(),
+        institutionId);
+
+    List<ExternalUser> administrators =
+        institutionAdministratorService.addInstitutionAdministrators(
+            institutionId, request.externalUserIds());
+
     return ResponseEntity.ok(
         administrators.stream().map(InstitutionAdministratorUserApplicationMapper::toDto).toList());
   }

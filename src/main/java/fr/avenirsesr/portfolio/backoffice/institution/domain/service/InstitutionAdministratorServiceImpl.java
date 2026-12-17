@@ -20,6 +20,7 @@ import fr.avenirsesr.portfolio.common.institution.domain.model.enums.EInstitutio
 import fr.avenirsesr.portfolio.common.security.domain.exception.UserNotAuthorizedException;
 import fr.avenirsesr.portfolio.common.user.domain.exceptions.ExternalUserNotFoundException;
 import fr.avenirsesr.portfolio.common.validation.domain.utils.FieldValidationUtils;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -67,6 +68,50 @@ public class InstitutionAdministratorServiceImpl implements InstitutionAdministr
               return user;
             })
         .toList();
+  }
+
+  @Override
+  public List<ExternalUser> addInstitutionAdministrators(
+      UUID institutionId, List<UUID> externalUserIds) {
+    FieldValidationUtils.requireNotNull("institutionId", institutionId);
+    FieldValidationUtils.requireNotNull("externalUserIds", externalUserIds);
+
+    if (externalUserIds.isEmpty()) {
+      throw new FieldValidationException(EErrorCode.NOT_BLANK, "externalUserIds");
+    }
+
+    UUID createdBy = loggedInExternalUserService.getLoggedInExternalUser().getId();
+
+    List<UUID> distinctIds = externalUserIds.stream().distinct().toList();
+
+    List<Institution> institutions = resolvePrimaryInstitution(List.of(institutionId));
+
+    List<ExternalUser> users = externalUserRepository.findAllById(distinctIds);
+    if (users.size() != distinctIds.size()) {
+      throw new ExternalUserNotFoundException();
+    }
+
+    users.forEach(this::requireStaff);
+
+    List<ExternalUser> designatedUsers = new ArrayList<>();
+
+    for (ExternalUser user : users) {
+      UUID userId = user.getId();
+
+      List<UUID> existingInstitutionIds =
+          institutionAdministratorRepository.findInstitutionIdsByUser(userId);
+      boolean firstDesignation = existingInstitutionIds.isEmpty();
+
+      if (firstDesignation) {
+        grantAdminRole(user);
+      }
+
+      persistMissingDesignations(
+          userId, institutions, createdBy, new HashSet<>(existingInstitutionIds));
+      designatedUsers.add(user);
+    }
+
+    return designatedUsers;
   }
 
   @Override

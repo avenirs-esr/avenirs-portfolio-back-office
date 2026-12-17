@@ -32,6 +32,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -79,6 +80,196 @@ public class InstitutionAdministratorServiceImplTest {
   private static Institution institution(UUID id, EInstitutionType type) {
     return Institution.create(
         id, "Université de Rennes", "UR", "0350001A", "13000550100015", type, null);
+  }
+
+  @Nested
+  class WhenAddingInstitutionAdministrators {
+
+    @Test
+    void shouldPersistEachNewAssignmentAndIgnoreDuplicateUserIds() {
+      BddLogger.given("two staff users, including one already administering another institution");
+      UUID institutionId = UUID.randomUUID();
+      Institution institution = primaryInstitution(institutionId);
+      ExternalUser first = staffUser();
+      ExternalUser second =
+          ExternalUser.create(
+              "camille@example.test",
+              "second-admin",
+              EExternalSource.BACK_OFFICE,
+              "0350001A",
+              Set.of(EUserCategory.STAFF),
+              "camille@example.test",
+              "Camille",
+              "Martin",
+              EUserStatus.ACTIVE);
+      ExternalUser creator = staffUser();
+      when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(creator);
+      when(institutionRepository.findAllById(List.of(institutionId)))
+          .thenReturn(List.of(institution));
+      when(externalUserRepository.findAllById(List.of(first.getId(), second.getId())))
+          .thenReturn(List.of(first, second));
+      when(institutionAdministratorRepository.findInstitutionIdsByUser(first.getId()))
+          .thenReturn(List.of());
+      when(institutionAdministratorRepository.findInstitutionIdsByUser(second.getId()))
+          .thenReturn(List.of(UUID.randomUUID()));
+
+      BddLogger.when("adding the users with a duplicate ID");
+      List<ExternalUser> result =
+          service.addInstitutionAdministrators(
+              institutionId, List.of(first.getId(), second.getId(), first.getId()));
+
+      BddLogger.then("each assignment is saved and only the first user receives the role");
+      assertThat(result).containsExactly(first, second);
+      ArgumentCaptor<InstitutionAdministrator> assignments =
+          ArgumentCaptor.forClass(InstitutionAdministrator.class);
+      verify(institutionAdministratorRepository, times(2)).save(assignments.capture());
+      assertThat(assignments.getAllValues())
+          .extracting(InstitutionAdministrator::getExternalUserId)
+          .containsExactly(first.getId(), second.getId());
+      assertThat(assignments.getAllValues())
+          .allSatisfy(
+              assignment -> {
+                assertThat(assignment.getInstitution().getId()).isEqualTo(institutionId);
+                assertThat(assignment.getCreatedBy()).isEqualTo(creator.getId());
+              });
+      verify(roleGranter, times(1)).grantAdminRole(first.getEppn());
+      verify(roleGranter, never()).grantAdminRole(second.getEppn());
+    }
+
+    @Test
+    void shouldNotSaveOrGrantRoleForExistingAssignment() {
+      UUID institutionId = UUID.randomUUID();
+      ExternalUser user = staffUser();
+      when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(staffUser());
+      when(institutionRepository.findAllById(List.of(institutionId)))
+          .thenReturn(List.of(primaryInstitution(institutionId)));
+      when(externalUserRepository.findAllById(List.of(user.getId()))).thenReturn(List.of(user));
+      when(institutionAdministratorRepository.findInstitutionIdsByUser(user.getId()))
+          .thenReturn(List.of(institutionId));
+
+      assertThat(service.addInstitutionAdministrators(institutionId, List.of(user.getId())))
+          .containsExactly(user);
+      verify(institutionAdministratorRepository, never()).save(any());
+      verifyNoInteractions(roleGranter);
+    }
+
+    @Test
+    void shouldRejectMissingOrEmptyArgumentsBeforeAccessingRepositories() {
+      UUID institutionId = UUID.randomUUID();
+      assertThrows(
+          FieldValidationException.class,
+          () -> service.addInstitutionAdministrators(null, List.of(UUID.randomUUID())));
+      assertThrows(
+          FieldValidationException.class,
+          () -> service.addInstitutionAdministrators(institutionId, null));
+      assertThrows(
+          FieldValidationException.class,
+          () -> service.addInstitutionAdministrators(institutionId, List.of()));
+      verifyNoInteractions(
+          institutionRepository,
+          externalUserRepository,
+          institutionAdministratorRepository,
+          loggedInExternalUserService,
+          roleGranter);
+    }
+
+    @Test
+    void shouldRejectUnknownInstitution() {
+      UUID institutionId = UUID.randomUUID();
+      when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(staffUser());
+      when(institutionRepository.findAllById(List.of(institutionId))).thenReturn(List.of());
+
+      assertThrows(
+          InstitutionNotFoundException.class,
+          () -> service.addInstitutionAdministrators(institutionId, List.of(UUID.randomUUID())));
+      verifyNoInteractions(externalUserRepository, institutionAdministratorRepository, roleGranter);
+    }
+
+    @Test
+    void shouldRejectSecondaryInstitution() {
+      UUID institutionId = UUID.randomUUID();
+      when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(staffUser());
+      when(institutionRepository.findAllById(List.of(institutionId)))
+          .thenReturn(List.of(secondaryInstitution(institutionId)));
+
+      assertThrows(
+          InstitutionNotPrimaryException.class,
+          () -> service.addInstitutionAdministrators(institutionId, List.of(UUID.randomUUID())));
+      verifyNoInteractions(externalUserRepository, institutionAdministratorRepository, roleGranter);
+    }
+
+    @Test
+    void shouldRejectMissingUserBeforeWritingAssignments() {
+      UUID institutionId = UUID.randomUUID();
+      ExternalUser user = staffUser();
+      UUID missingId = UUID.randomUUID();
+      when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(staffUser());
+      when(institutionRepository.findAllById(List.of(institutionId)))
+          .thenReturn(List.of(primaryInstitution(institutionId)));
+      when(externalUserRepository.findAllById(List.of(user.getId(), missingId)))
+          .thenReturn(List.of(user));
+
+      assertThrows(
+          ExternalUserNotFoundException.class,
+          () ->
+              service.addInstitutionAdministrators(
+                  institutionId, List.of(user.getId(), missingId)));
+      verifyNoInteractions(institutionAdministratorRepository, roleGranter);
+    }
+
+    @Test
+    void shouldRejectNonStaffUser() {
+      UUID institutionId = UUID.randomUUID();
+      ExternalUser user = studentUser();
+      when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(staffUser());
+      when(institutionRepository.findAllById(List.of(institutionId)))
+          .thenReturn(List.of(primaryInstitution(institutionId)));
+      when(externalUserRepository.findAllById(List.of(user.getId()))).thenReturn(List.of(user));
+
+      assertThrows(
+          ExternalUserNotStaffException.class,
+          () -> service.addInstitutionAdministrators(institutionId, List.of(user.getId())));
+      verifyNoInteractions(institutionAdministratorRepository, roleGranter);
+    }
+
+    @Test
+    void shouldValidateAllUsersBeforeGrantingAnyRoles() {
+      UUID institutionId = UUID.randomUUID();
+      ExternalUser staff = staffUser();
+      ExternalUser student = studentUser();
+      when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(staffUser());
+      when(institutionRepository.findAllById(List.of(institutionId)))
+          .thenReturn(List.of(primaryInstitution(institutionId)));
+      when(externalUserRepository.findAllById(List.of(staff.getId(), student.getId())))
+          .thenReturn(List.of(staff, student));
+
+      assertThrows(
+          ExternalUserNotStaffException.class,
+          () ->
+              service.addInstitutionAdministrators(
+                  institutionId, List.of(staff.getId(), student.getId())));
+      verifyNoInteractions(institutionAdministratorRepository, roleGranter);
+    }
+
+    @Test
+    void shouldNotSaveAssignmentWhenRoleGrantFails() {
+      UUID institutionId = UUID.randomUUID();
+      ExternalUser user = staffUser();
+      when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(staffUser());
+      when(institutionRepository.findAllById(List.of(institutionId)))
+          .thenReturn(List.of(primaryInstitution(institutionId)));
+      when(externalUserRepository.findAllById(List.of(user.getId()))).thenReturn(List.of(user));
+      when(institutionAdministratorRepository.findInstitutionIdsByUser(user.getId()))
+          .thenReturn(List.of());
+      doThrow(new RuntimeException("access-control unavailable"))
+          .when(roleGranter)
+          .grantAdminRole(user.getEppn());
+
+      assertThrows(
+          InstitutionAdministratorRoleGrantException.class,
+          () -> service.addInstitutionAdministrators(institutionId, List.of(user.getId())));
+      verify(institutionAdministratorRepository, never()).save(any());
+    }
   }
 
   @Nested
