@@ -22,20 +22,27 @@ public class TransactionalInstitutionAdministratorService
 
   @Override
   @Transactional
+  public List&lt;ExternalUser&gt; addInstitutionAdministrators(
+      UUID institutionId, List&lt;UUID&gt; externalUserIds) {
+<span class="fc" id="L27">    return delegate.addInstitutionAdministrators(institutionId, externalUserIds);</span>
+  }
+
+  @Override
+  @Transactional
   public List&lt;Institution&gt; designate(UUID userId, List&lt;UUID&gt; institutionIds) {
-<span class="fc" id="L26">    return delegate.designate(userId, institutionIds);</span>
+<span class="fc" id="L33">    return delegate.designate(userId, institutionIds);</span>
   }
 
   @Override
   @Transactional(readOnly = true)
   public List&lt;UUID&gt; administeredInstitutionIds() {
-<span class="fc" id="L32">    return delegate.administeredInstitutionIds();</span>
+<span class="fc" id="L39">    return delegate.administeredInstitutionIds();</span>
   }
 
   @Override
   @Transactional(readOnly = true)
   public void requireAdministered(List&lt;UUID&gt; institutionIds) {
-<span class="fc" id="L38">    delegate.requireAdministered(institutionIds);</span>
-<span class="fc" id="L39">  }</span>
+<span class="fc" id="L45">    delegate.requireAdministered(institutionIds);</span>
+<span class="fc" id="L46">  }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

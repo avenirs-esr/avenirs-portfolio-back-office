@@ -20,6 +20,7 @@ import fr.avenirsesr.portfolio.common.institution.domain.model.enums.EInstitutio
 import fr.avenirsesr.portfolio.common.security.domain.exception.UserNotAuthorizedException;
 import fr.avenirsesr.portfolio.common.user.domain.exceptions.ExternalUserNotFoundException;
 import fr.avenirsesr.portfolio.common.validation.domain.utils.FieldValidationUtils;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -32,7 +33,7 @@ import java.util.stream.Stream;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-<span class="fc" id="L35">@Slf4j</span>
+<span class="fc" id="L36">@Slf4j</span>
 @AllArgsConstructor
 public class InstitutionAdministratorServiceImpl implements InstitutionAdministratorService {
 
@@ -44,128 +45,172 @@ public class InstitutionAdministratorServiceImpl implements InstitutionAdministr
 
   @Override
   public List&lt;ExternalUser&gt; getInstitutionAdministrators(UUID institutionId) {
-<span class="fc" id="L47">    FieldValidationUtils.requireNotNull(&quot;institutionId&quot;, institutionId);</span>
-<span class="fc" id="L48">    institutionRepository.findById(institutionId).orElseThrow(InstitutionNotFoundException::new);</span>
+<span class="fc" id="L48">    FieldValidationUtils.requireNotNull(&quot;institutionId&quot;, institutionId);</span>
+<span class="fc" id="L49">    institutionRepository.findById(institutionId).orElseThrow(InstitutionNotFoundException::new);</span>
 
-<span class="fc" id="L50">    List&lt;InstitutionAdministrator&gt; administrators =</span>
-<span class="fc" id="L51">        institutionAdministratorRepository.findByInstitution(institutionId);</span>
-<span class="fc" id="L52">    List&lt;UUID&gt; userIds =</span>
-<span class="fc" id="L53">        administrators.stream()</span>
-<span class="fc" id="L54">            .map(InstitutionAdministrator::getExternalUserId)</span>
-<span class="fc" id="L55">            .distinct()</span>
-<span class="fc" id="L56">            .toList();</span>
-<span class="fc" id="L57">    Map&lt;UUID, ExternalUser&gt; users =</span>
-<span class="fc" id="L58">        externalUserRepository.findAllById(userIds).stream()</span>
-<span class="fc" id="L59">            .collect(Collectors.toMap(ExternalUser::getId, Function.identity()));</span>
-<span class="fc" id="L60">    return administrators.stream()</span>
-<span class="fc" id="L61">        .map(</span>
+<span class="fc" id="L51">    List&lt;InstitutionAdministrator&gt; administrators =</span>
+<span class="fc" id="L52">        institutionAdministratorRepository.findByInstitution(institutionId);</span>
+<span class="fc" id="L53">    List&lt;UUID&gt; userIds =</span>
+<span class="fc" id="L54">        administrators.stream()</span>
+<span class="fc" id="L55">            .map(InstitutionAdministrator::getExternalUserId)</span>
+<span class="fc" id="L56">            .distinct()</span>
+<span class="fc" id="L57">            .toList();</span>
+<span class="fc" id="L58">    Map&lt;UUID, ExternalUser&gt; users =</span>
+<span class="fc" id="L59">        externalUserRepository.findAllById(userIds).stream()</span>
+<span class="fc" id="L60">            .collect(Collectors.toMap(ExternalUser::getId, Function.identity()));</span>
+<span class="fc" id="L61">    return administrators.stream()</span>
+<span class="fc" id="L62">        .map(</span>
             administrator -&gt; {
-<span class="fc" id="L63">              ExternalUser user = users.get(administrator.getExternalUserId());</span>
-<span class="fc bfc" id="L64" title="All 2 branches covered.">              if (user == null) {</span>
-<span class="fc" id="L65">                throw new ExternalUserNotFoundException();</span>
+<span class="fc" id="L64">              ExternalUser user = users.get(administrator.getExternalUserId());</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">              if (user == null) {</span>
+<span class="fc" id="L66">                throw new ExternalUserNotFoundException();</span>
               }
-<span class="fc" id="L67">              return user;</span>
+<span class="fc" id="L68">              return user;</span>
             })
-<span class="fc" id="L69">        .toList();</span>
+<span class="fc" id="L70">        .toList();</span>
+  }
+
+  @Override
+  public List&lt;ExternalUser&gt; addInstitutionAdministrators(
+      UUID institutionId, List&lt;UUID&gt; externalUserIds) {
+<span class="fc" id="L76">    FieldValidationUtils.requireNotNull(&quot;institutionId&quot;, institutionId);</span>
+<span class="fc" id="L77">    FieldValidationUtils.requireNotNull(&quot;externalUserIds&quot;, externalUserIds);</span>
+
+<span class="fc bfc" id="L79" title="All 2 branches covered.">    if (externalUserIds.isEmpty()) {</span>
+<span class="fc" id="L80">      throw new FieldValidationException(EErrorCode.NOT_BLANK, &quot;externalUserIds&quot;);</span>
+    }
+
+<span class="fc" id="L83">    UUID createdBy = loggedInExternalUserService.getLoggedInExternalUser().getId();</span>
+
+<span class="fc" id="L85">    List&lt;UUID&gt; distinctIds = externalUserIds.stream().distinct().toList();</span>
+
+<span class="fc" id="L87">    List&lt;Institution&gt; institutions = resolvePrimaryInstitution(List.of(institutionId));</span>
+
+<span class="fc" id="L89">    List&lt;ExternalUser&gt; users = externalUserRepository.findAllById(distinctIds);</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">    if (users.size() != distinctIds.size()) {</span>
+<span class="fc" id="L91">      throw new ExternalUserNotFoundException();</span>
+    }
+
+<span class="fc" id="L94">    users.forEach(this::requireStaff);</span>
+
+<span class="fc" id="L96">    List&lt;ExternalUser&gt; designatedUsers = new ArrayList&lt;&gt;();</span>
+
+<span class="fc bfc" id="L98" title="All 2 branches covered.">    for (ExternalUser user : users) {</span>
+<span class="fc" id="L99">      UUID userId = user.getId();</span>
+
+<span class="fc" id="L101">      List&lt;UUID&gt; existingInstitutionIds =</span>
+<span class="fc" id="L102">          institutionAdministratorRepository.findInstitutionIdsByUser(userId);</span>
+<span class="fc" id="L103">      boolean firstDesignation = existingInstitutionIds.isEmpty();</span>
+
+<span class="fc bfc" id="L105" title="All 2 branches covered.">      if (firstDesignation) {</span>
+<span class="fc" id="L106">        grantAdminRole(user);</span>
+      }
+
+<span class="fc" id="L109">      persistMissingDesignations(</span>
+          userId, institutions, createdBy, new HashSet&lt;&gt;(existingInstitutionIds));
+<span class="fc" id="L111">      designatedUsers.add(user);</span>
+<span class="fc" id="L112">    }</span>
+
+<span class="fc" id="L114">    return designatedUsers;</span>
   }
 
   @Override
   public List&lt;Institution&gt; designate(UUID userId, List&lt;UUID&gt; institutionIds) {
-<span class="fc" id="L74">    FieldValidationUtils.requireNotNull(&quot;userId&quot;, userId);</span>
-<span class="fc" id="L75">    FieldValidationUtils.requireNotNull(&quot;institutionIds&quot;, institutionIds);</span>
+<span class="fc" id="L119">    FieldValidationUtils.requireNotNull(&quot;userId&quot;, userId);</span>
+<span class="fc" id="L120">    FieldValidationUtils.requireNotNull(&quot;institutionIds&quot;, institutionIds);</span>
 
-<span class="pc bpc" id="L77" title="1 of 2 branches missed.">    if (institutionIds.isEmpty()) {</span>
-<span class="nc" id="L78">      throw new FieldValidationException(EErrorCode.INSTITUTION_ID_NULL);</span>
+<span class="pc bpc" id="L122" title="1 of 2 branches missed.">    if (institutionIds.isEmpty()) {</span>
+<span class="nc" id="L123">      throw new FieldValidationException(EErrorCode.INSTITUTION_ID_NULL);</span>
     }
 
-<span class="fc" id="L81">    List&lt;UUID&gt; distinctIds = institutionIds.stream().distinct().toList();</span>
+<span class="fc" id="L126">    List&lt;UUID&gt; distinctIds = institutionIds.stream().distinct().toList();</span>
 
-<span class="fc" id="L83">    ExternalUser user =</span>
-<span class="fc" id="L84">        externalUserRepository.findById(userId).orElseThrow(ExternalUserNotFoundException::new);</span>
+<span class="fc" id="L128">    ExternalUser user =</span>
+<span class="fc" id="L129">        externalUserRepository.findById(userId).orElseThrow(ExternalUserNotFoundException::new);</span>
 
-<span class="fc" id="L86">    requireStaff(user);</span>
+<span class="fc" id="L131">    requireStaff(user);</span>
 
-<span class="fc" id="L88">    List&lt;UUID&gt; existingInstitutionIds =</span>
-<span class="fc" id="L89">        institutionAdministratorRepository.findInstitutionIdsByUser(userId);</span>
+<span class="fc" id="L133">    List&lt;UUID&gt; existingInstitutionIds =</span>
+<span class="fc" id="L134">        institutionAdministratorRepository.findInstitutionIdsByUser(userId);</span>
 
-<span class="fc" id="L91">    boolean firstDesignation = existingInstitutionIds.isEmpty();</span>
+<span class="fc" id="L136">    boolean firstDesignation = existingInstitutionIds.isEmpty();</span>
 
-<span class="fc" id="L93">    List&lt;Institution&gt; institutions = resolvePrimaryInstitution(distinctIds);</span>
+<span class="fc" id="L138">    List&lt;Institution&gt; institutions = resolvePrimaryInstitution(distinctIds);</span>
 
-<span class="fc" id="L95">    UUID createdBy = loggedInExternalUserService.getLoggedInExternalUser().getId();</span>
+<span class="fc" id="L140">    UUID createdBy = loggedInExternalUserService.getLoggedInExternalUser().getId();</span>
 
-<span class="fc" id="L97">    Set&lt;UUID&gt; assignedInstitutionIds = new HashSet&lt;&gt;(existingInstitutionIds);</span>
+<span class="fc" id="L142">    Set&lt;UUID&gt; assignedInstitutionIds = new HashSet&lt;&gt;(existingInstitutionIds);</span>
 
-<span class="fc bfc" id="L99" title="All 2 branches covered.">    if (firstDesignation) {</span>
-<span class="fc" id="L100">      grantAdminRole(user);</span>
+<span class="fc bfc" id="L144" title="All 2 branches covered.">    if (firstDesignation) {</span>
+<span class="fc" id="L145">      grantAdminRole(user);</span>
     }
 
-<span class="fc" id="L103">    List&lt;Institution&gt; newlyDesignated =</span>
-<span class="fc" id="L104">        persistMissingDesignations(userId, institutions, createdBy, assignedInstitutionIds);</span>
+<span class="fc" id="L148">    List&lt;Institution&gt; newlyDesignated =</span>
+<span class="fc" id="L149">        persistMissingDesignations(userId, institutions, createdBy, assignedInstitutionIds);</span>
 
-<span class="fc" id="L106">    List&lt;UUID&gt; administeredIds =</span>
-<span class="fc" id="L107">        Stream.concat(</span>
-<span class="fc" id="L108">                existingInstitutionIds.stream(), newlyDesignated.stream().map(Institution::getId))</span>
-<span class="fc" id="L109">            .distinct()</span>
-<span class="fc" id="L110">            .toList();</span>
-<span class="fc" id="L111">    return administeredInstitutions(administeredIds);</span>
+<span class="fc" id="L151">    List&lt;UUID&gt; administeredIds =</span>
+<span class="fc" id="L152">        Stream.concat(</span>
+<span class="fc" id="L153">                existingInstitutionIds.stream(), newlyDesignated.stream().map(Institution::getId))</span>
+<span class="fc" id="L154">            .distinct()</span>
+<span class="fc" id="L155">            .toList();</span>
+<span class="fc" id="L156">    return administeredInstitutions(administeredIds);</span>
   }
 
   @Override
   public List&lt;UUID&gt; administeredInstitutionIds() {
-<span class="fc" id="L116">    UUID userId = loggedInExternalUserService.getLoggedInExternalUser().getId();</span>
+<span class="fc" id="L161">    UUID userId = loggedInExternalUserService.getLoggedInExternalUser().getId();</span>
 
-<span class="fc" id="L118">    Set&lt;UUID&gt; accessibleIds =</span>
-<span class="fc" id="L119">        new LinkedHashSet&lt;&gt;(institutionAdministratorRepository.findInstitutionIdsByUser(userId));</span>
+<span class="fc" id="L163">    Set&lt;UUID&gt; accessibleIds =</span>
+<span class="fc" id="L164">        new LinkedHashSet&lt;&gt;(institutionAdministratorRepository.findInstitutionIdsByUser(userId));</span>
 
-<span class="fc bfc" id="L121" title="All 2 branches covered.">    if (accessibleIds.isEmpty()) {</span>
-<span class="fc" id="L122">      return List.of();</span>
+<span class="fc bfc" id="L166" title="All 2 branches covered.">    if (accessibleIds.isEmpty()) {</span>
+<span class="fc" id="L167">      return List.of();</span>
     }
 
-<span class="fc" id="L125">    List&lt;UUID&gt; currentLevelIds = List.copyOf(accessibleIds);</span>
+<span class="fc" id="L170">    List&lt;UUID&gt; currentLevelIds = List.copyOf(accessibleIds);</span>
 
-<span class="fc bfc" id="L127" title="All 2 branches covered.">    while (!currentLevelIds.isEmpty()) {</span>
-<span class="fc" id="L128">      currentLevelIds =</span>
-<span class="fc" id="L129">          institutionRepository.findAllByParentIds(currentLevelIds).stream()</span>
-<span class="fc" id="L130">              .map(Institution::getId)</span>
-<span class="fc" id="L131">              .filter(accessibleIds::add)</span>
-<span class="fc" id="L132">              .toList();</span>
+<span class="fc bfc" id="L172" title="All 2 branches covered.">    while (!currentLevelIds.isEmpty()) {</span>
+<span class="fc" id="L173">      currentLevelIds =</span>
+<span class="fc" id="L174">          institutionRepository.findAllByParentIds(currentLevelIds).stream()</span>
+<span class="fc" id="L175">              .map(Institution::getId)</span>
+<span class="fc" id="L176">              .filter(accessibleIds::add)</span>
+<span class="fc" id="L177">              .toList();</span>
     }
 
-<span class="fc" id="L135">    return List.copyOf(accessibleIds);</span>
+<span class="fc" id="L180">    return List.copyOf(accessibleIds);</span>
   }
 
   @Override
   public void requireAdministered(List&lt;UUID&gt; institutionIds) {
-<span class="fc" id="L140">    Set&lt;UUID&gt; scope = new HashSet&lt;&gt;(administeredInstitutionIds());</span>
-<span class="pc bpc" id="L141" title="1 of 4 branches missed.">    if (scope.isEmpty() || !scope.containsAll(institutionIds)) {</span>
-<span class="fc" id="L142">      throw new UserNotAuthorizedException();</span>
+<span class="fc" id="L185">    Set&lt;UUID&gt; scope = new HashSet&lt;&gt;(administeredInstitutionIds());</span>
+<span class="pc bpc" id="L186" title="1 of 4 branches missed.">    if (scope.isEmpty() || !scope.containsAll(institutionIds)) {</span>
+<span class="fc" id="L187">      throw new UserNotAuthorizedException();</span>
     }
-<span class="fc" id="L144">  }</span>
+<span class="fc" id="L189">  }</span>
 
   private void requireStaff(ExternalUser user) {
-<span class="fc bfc" id="L147" title="All 2 branches covered.">    if (!user.getCategories().contains(EUserCategory.STAFF)) {</span>
-<span class="fc" id="L148">      log.warn(</span>
+<span class="fc bfc" id="L192" title="All 2 branches covered.">    if (!user.getCategories().contains(EUserCategory.STAFF)) {</span>
+<span class="fc" id="L193">      log.warn(</span>
           &quot;User {} is not STAFF and cannot be designated as institution administrator&quot;,
-<span class="fc" id="L150">          user.getId());</span>
-<span class="fc" id="L151">      throw new ExternalUserNotStaffException();</span>
+<span class="fc" id="L195">          user.getId());</span>
+<span class="fc" id="L196">      throw new ExternalUserNotStaffException();</span>
     }
-<span class="fc" id="L153">  }</span>
+<span class="fc" id="L198">  }</span>
 
   private List&lt;Institution&gt; resolvePrimaryInstitution(List&lt;UUID&gt; institutionIds) {
-<span class="fc" id="L156">    List&lt;Institution&gt; institutions = institutionRepository.findAllById(institutionIds);</span>
+<span class="fc" id="L201">    List&lt;Institution&gt; institutions = institutionRepository.findAllById(institutionIds);</span>
 
-<span class="fc bfc" id="L158" title="All 2 branches covered.">    if (institutions.size() != institutionIds.size()) {</span>
-<span class="fc" id="L159">      throw new InstitutionNotFoundException();</span>
+<span class="fc bfc" id="L203" title="All 2 branches covered.">    if (institutions.size() != institutionIds.size()) {</span>
+<span class="fc" id="L204">      throw new InstitutionNotFoundException();</span>
     }
 
-<span class="fc" id="L162">    if (!institutions.stream()</span>
-<span class="fc bfc" id="L163" title="All 4 branches covered.">        .allMatch(institution -&gt; institution.getType() == EInstitutionType.PRIMARY)) {</span>
-<span class="fc" id="L164">      log.warn(&quot;Some institutions are not PRIMARY and cannot have an administrator&quot;);</span>
-<span class="fc" id="L165">      throw new InstitutionNotPrimaryException();</span>
+<span class="fc" id="L207">    if (!institutions.stream()</span>
+<span class="fc bfc" id="L208" title="All 4 branches covered.">        .allMatch(institution -&gt; institution.getType() == EInstitutionType.PRIMARY)) {</span>
+<span class="fc" id="L209">      log.warn(&quot;Some institutions are not PRIMARY and cannot have an administrator&quot;);</span>
+<span class="fc" id="L210">      throw new InstitutionNotPrimaryException();</span>
     }
 
-<span class="fc" id="L168">    return institutions;</span>
+<span class="fc" id="L213">    return institutions;</span>
   }
 
   private List&lt;Institution&gt; persistMissingDesignations(
@@ -173,35 +218,35 @@ public class InstitutionAdministratorServiceImpl implements InstitutionAdministr
       List&lt;Institution&gt; institutions,
       UUID createdBy,
       Set&lt;UUID&gt; existingInstitutionIds) {
-<span class="fc" id="L176">    List&lt;Institution&gt; toDesignate =</span>
-<span class="fc" id="L177">        institutions.stream()</span>
-<span class="fc bfc" id="L178" title="All 2 branches covered.">            .filter(institution -&gt; !existingInstitutionIds.contains(institution.getId()))</span>
-<span class="fc" id="L179">            .toList();</span>
+<span class="fc" id="L221">    List&lt;Institution&gt; toDesignate =</span>
+<span class="fc" id="L222">        institutions.stream()</span>
+<span class="fc bfc" id="L223" title="All 2 branches covered.">            .filter(institution -&gt; !existingInstitutionIds.contains(institution.getId()))</span>
+<span class="fc" id="L224">            .toList();</span>
 
-<span class="fc" id="L181">    toDesignate.forEach(</span>
+<span class="fc" id="L226">    toDesignate.forEach(</span>
         institution -&gt;
-<span class="fc" id="L183">            institutionAdministratorRepository.save(</span>
-<span class="fc" id="L184">                InstitutionAdministrator.create(userId, institution, createdBy)));</span>
+<span class="fc" id="L228">            institutionAdministratorRepository.save(</span>
+<span class="fc" id="L229">                InstitutionAdministrator.create(userId, institution, createdBy)));</span>
 
-<span class="fc" id="L186">    return toDesignate;</span>
+<span class="fc" id="L231">    return toDesignate;</span>
   }
 
   private void grantAdminRole(ExternalUser user) {
     try {
-<span class="fc" id="L191">      avenirsSecurityClient.grantAdminRole(user.getEppn());</span>
-<span class="fc" id="L192">      log.info(&quot;Granted the administrator role to user {}&quot;, user.getId());</span>
-<span class="fc" id="L193">    } catch (RuntimeException e) {</span>
-<span class="fc" id="L194">      log.error(</span>
+<span class="fc" id="L236">      avenirsSecurityClient.grantAdminRole(user.getEppn());</span>
+<span class="fc" id="L237">      log.info(&quot;Granted the administrator role to user {}&quot;, user.getId());</span>
+<span class="fc" id="L238">    } catch (RuntimeException e) {</span>
+<span class="fc" id="L239">      log.error(</span>
           &quot;Failed to grant the administrator role to user {} removing the designation created in&quot;
               + &quot; this operation&quot;,
-<span class="fc" id="L197">          user.getId(),</span>
+<span class="fc" id="L242">          user.getId(),</span>
           e);
-<span class="fc" id="L199">      throw new InstitutionAdministratorRoleGrantException();</span>
-<span class="fc" id="L200">    }</span>
-<span class="fc" id="L201">  }</span>
+<span class="fc" id="L244">      throw new InstitutionAdministratorRoleGrantException();</span>
+<span class="fc" id="L245">    }</span>
+<span class="fc" id="L246">  }</span>
 
   private List&lt;Institution&gt; administeredInstitutions(List&lt;UUID&gt; institutionIds) {
-<span class="fc" id="L204">    return institutionRepository.findAllById(institutionIds);</span>
+<span class="fc" id="L249">    return institutionRepository.findAllById(institutionIds);</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
