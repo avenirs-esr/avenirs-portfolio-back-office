@@ -15,6 +15,7 @@ import fr.avenirsesr.portfolio.backoffice.ContainerConfigurationTest;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.ExternalUser;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.enums.EExternalSource;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.repository.ExternalUserRepository;
+import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.dto.AddInstitutionAdministratorsRequest;
 import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.dto.DesignateInstitutionAdministratorRequest;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.InstitutionAdministrator;
@@ -244,6 +245,83 @@ public class InstitutionAdministratorControllerIT extends ContainerConfiguration
       getAs(
               "/back-office/institutions/" + institutionId + "/administrators",
               EPermission.PERM_RBAC_READ)
+          .andExpect(status().isNotFound());
+    }
+  }
+
+  @Nested
+  class WhenAddingInstitutionAdministrators {
+
+    @Test
+    void shouldAddUsersAndReturnTheirDetails() throws Exception {
+      BddLogger.given("two staff users and an institution");
+      Institution institution = institutionRepository.findByUai(RENNES_UAI).orElseThrow();
+      ExternalUser first = externalUserRepository.findByEppn(STAFF_EPPN).orElseThrow();
+      ExternalUser second =
+          externalUserRepository.save(
+              ExternalUser.create(
+                  "new.admin@example.test",
+                  "new-admin",
+                  EExternalSource.BACK_OFFICE,
+                  RENNES_UAI,
+                  Set.of(EUserCategory.STAFF),
+                  "new.admin@example.test",
+                  "Camille",
+                  "Martin",
+                  EUserStatus.ACTIVE));
+
+      BddLogger.when("adding both users with the rbac:assign permission");
+      BddLogger.then("their details are returned and their assignments persisted");
+      postAsSuperAdmin(
+              "/back-office/institutions/" + institution.getId() + "/administrators",
+              new AddInstitutionAdministratorsRequest(
+                  List.of(first.getId(), second.getId(), first.getId())))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.length()", is(2)))
+          .andExpect(
+              jsonPath(
+                  "$[?(@.externalUserId == '" + first.getId() + "')].email",
+                  contains(first.getEmail())))
+          .andExpect(
+              jsonPath(
+                  "$[?(@.externalUserId == '" + second.getId() + "')].firstName",
+                  contains(second.getFirstName())))
+          .andExpect(
+              jsonPath(
+                  "$[?(@.externalUserId == '" + second.getId() + "')].lastName",
+                  contains(second.getLastName())))
+          .andExpect(
+              jsonPath(
+                  "$[?(@.externalUserId == '" + second.getId() + "')].email",
+                  contains(second.getEmail())));
+      assertThat(
+              institutionAdministratorRepository.existsByUserAndInstitution(
+                  first.getId(), institution.getId()))
+          .isTrue();
+      assertThat(
+              institutionAdministratorRepository.existsByUserAndInstitution(
+                  second.getId(), institution.getId()))
+          .isTrue();
+      verify(avenirsSecurityClient).grantAdminRole(first.getEppn());
+      verify(avenirsSecurityClient).grantAdminRole(second.getEppn());
+    }
+
+    @Test
+    void shouldRejectCallerWithoutAssignPermission() throws Exception {
+      UUID institutionId = institutionIdOf(RENNES_UAI);
+      postAs(
+              "/back-office/institutions/" + institutionId + "/administrators",
+              new AddInstitutionAdministratorsRequest(List.of(userIdOf(STAFF_EPPN))),
+              EPermission.PERM_RBAC_READ)
+          .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenUserDoesNotExist() throws Exception {
+      UUID institutionId = institutionIdOf(RENNES_UAI);
+      postAsSuperAdmin(
+              "/back-office/institutions/" + institutionId + "/administrators",
+              new AddInstitutionAdministratorsRequest(List.of(UUID.randomUUID())))
           .andExpect(status().isNotFound());
     }
   }

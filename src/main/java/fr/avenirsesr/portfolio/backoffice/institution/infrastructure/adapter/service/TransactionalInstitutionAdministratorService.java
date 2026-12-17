@@ -22,6 +22,13 @@ public class TransactionalInstitutionAdministratorService
 
   @Override
   @Transactional
+  public List<ExternalUser> addInstitutionAdministrators(
+      UUID institutionId, List<UUID> externalUserIds) {
+    return delegate.addInstitutionAdministrators(institutionId, externalUserIds);
+  }
+
+  @Override
+  @Transactional
   public List<Institution> designate(UUID userId, List<UUID> institutionIds) {
     return delegate.designate(userId, institutionIds);
   }
