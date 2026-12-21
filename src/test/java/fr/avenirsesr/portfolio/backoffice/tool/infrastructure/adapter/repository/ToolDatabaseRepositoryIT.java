@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import fr.avenirsesr.portfolio.backoffice.ContainerConfigurationTest;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
-import fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.seeder.SeederRunner;
 import fr.avenirsesr.portfolio.backoffice.tool.domain.model.EToolType;
 import fr.avenirsesr.portfolio.backoffice.tool.domain.model.Tool;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
@@ -17,7 +16,6 @@ import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -30,11 +28,6 @@ class ToolDatabaseRepositoryIT extends ContainerConfigurationTest {
   @Autowired private InstitutionRepository institutionRepository;
   @Autowired private FileRepository fileRepository;
   @Autowired private EntityManager entityManager;
-
-  @BeforeAll
-  void setup(@Autowired SeederRunner seederRunner) {
-    seederRunner.run();
-  }
 
   private File savedBanner() {
     return fileRepository.save(

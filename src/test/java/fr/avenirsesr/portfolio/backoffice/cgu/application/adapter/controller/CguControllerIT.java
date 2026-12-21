@@ -15,7 +15,9 @@ import fr.avenirsesr.portfolio.backoffice.cgu.domain.model.Cgu;
 import fr.avenirsesr.portfolio.backoffice.cgu.domain.port.output.repository.CguRepository;
 import fr.avenirsesr.portfolio.common.file.application.adapter.client.FileClient;
 import fr.avenirsesr.portfolio.common.file.application.adapter.dto.FileDTO;
+import fr.avenirsesr.portfolio.common.file.domain.model.File;
 import fr.avenirsesr.portfolio.common.file.domain.model.enums.EFileType;
+import fr.avenirsesr.portfolio.common.file.domain.port.output.repository.FileRepository;
 import fr.avenirsesr.portfolio.common.security.infrastructure.adapter.model.AvenirsSecurityHeaders;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import java.nio.charset.StandardCharsets;
@@ -39,6 +41,8 @@ class CguControllerIT extends ContainerConfigurationTest {
   @Autowired private MockMvc mockMvc;
   @Autowired private CguRepository cguRepository;
 
+  @Autowired private FileRepository fileRepository;
+
   @MockitoBean private FileClient fileClient;
 
   @Value("${security.authentication.api-key}")
@@ -53,6 +57,21 @@ class CguControllerIT extends ContainerConfigurationTest {
         fileId, FILE_NAME, EFileType.HTML, CONTENT.length, "/storage/" + fileId, Instant.now());
   }
 
+  /** The terms of use reference a file of the registry, which the mocked client does not fill. */
+  private UUID registeredFileId() {
+    return fileRepository
+        .save(
+            File.create(
+                UUID.randomUUID(),
+                EFileType.HTML,
+                FILE_NAME,
+                CONTENT.length,
+                "uri",
+                UUID.randomUUID(),
+                false))
+        .getId();
+  }
+
   private int lastPublishedVersion() {
     return cguRepository.findLatest().map(Cgu::getVersion).orElse(0);
   }
@@ -60,7 +79,7 @@ class CguControllerIT extends ContainerConfigurationTest {
   @Test
   void shouldPublishTheUploadedHtmlAndSaveItsVersion() throws Exception {
     BddLogger.given("the " + BASE_PATH + " endpoint and an html terms of use file");
-    UUID fileId = UUID.randomUUID();
+    UUID fileId = registeredFileId();
     when(fileClient.upload(any())).thenReturn(storedFile(fileId));
     int previousVersion = lastPublishedVersion();
 
@@ -129,8 +148,8 @@ class CguControllerIT extends ContainerConfigurationTest {
   @Test
   void shouldReturnTheLastPublishedTermsOfUseWithoutAuthentication() throws Exception {
     BddLogger.given("two published terms of use versions");
-    UUID outdatedFileId = UUID.randomUUID();
-    UUID latestFileId = UUID.randomUUID();
+    UUID outdatedFileId = registeredFileId();
+    UUID latestFileId = registeredFileId();
     cguRepository.save(Cgu.create(outdatedFileId, lastPublishedVersion() + 1));
     Cgu latest = cguRepository.save(Cgu.create(latestFileId, lastPublishedVersion() + 1));
     when(fileClient.fetchContent(latestFileId)).thenReturn(CONTENT);

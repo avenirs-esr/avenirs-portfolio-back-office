@@ -20,7 +20,6 @@ import fr.avenirsesr.portfolio.backoffice.externaluser.application.adapter.dto.P
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.enums.EExternalUserRole;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.repository.ExternalUserRepository;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
-import fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.seeder.SeederRunner;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.security.accesscontrol.domain.model.enums.EPermission;
 import fr.avenirsesr.portfolio.common.security.infrastructure.adapter.model.AvenirsSecurityHeaders;
@@ -30,7 +29,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -63,11 +61,6 @@ class ExternalUserAffiliationProvisioningControllerIT extends ContainerConfigura
 
   @Value("${admin.token}")
   private String adminTokenValue;
-
-  @BeforeAll
-  void setup(@Autowired SeederRunner seederRunner) {
-    seederRunner.run();
-  }
 
   private UUID externalUserIdOf(String eppn) {
     return externalUserRepository.findByEppn(eppn).orElseThrow().getId();

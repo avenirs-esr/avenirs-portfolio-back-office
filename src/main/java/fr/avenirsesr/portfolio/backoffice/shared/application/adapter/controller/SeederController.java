@@ -1,6 +1,6 @@
 package fr.avenirsesr.portfolio.backoffice.shared.application.adapter.controller;
 
-import fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.seeder.SeederOrchestrator;
+import fr.avenirsesr.portfolio.common.dataset.DatasetService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("back-office/seeder")
 public class SeederController {
 
-  private final SeederOrchestrator seederOrchestrator;
+  private final DatasetService datasetService;
 
   @Value("${admin.token:}")
   private String adminToken;
@@ -32,9 +32,7 @@ public class SeederController {
     }
 
     log.warn("Resetting and reseeding database via admin endpoint");
-    seederOrchestrator.resetAll();
-    seederOrchestrator.seedAll();
-    log.info("✔ Database reset and reseeded successfully");
+    datasetService.reset();
 
     return ResponseEntity.noContent().build();
   }

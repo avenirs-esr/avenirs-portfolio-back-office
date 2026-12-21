@@ -7,6 +7,21 @@ and [Conventional Commits](https://www.conventionalcommits.org/) standard.
 ---
 
 
+## [Unreleased]
+
+- **Demo data as CSV files**
+    - The demo data is a dump of the database (`src/main/resources/dataset`) loaded into an empty
+      database, instead of JSON files and seeders. Same data as before. `scripts/dataset.sh` checks,
+      refreshes or exports it.
+    - The default configurations (traces, additional skills, website contents) are added at each
+      startup when missing, with or without demo data.
+    - `POST /back-office/seeder/reset` keeps its contract and is now all or nothing.
+    - `GET /health/seeding` answers `UP` once the service is started.
+    - The integration tests run on PostgreSQL 17 (Testcontainers) with the Liquibase changelogs,
+      instead of H2. Docker is required.
+- **Update process**
+    - `seeder.source` (`SEEDER_SOURCE`) is no longer read.
+
 ## [v1.0.10] - 2026-12-02
 
 - **Statistic scope**

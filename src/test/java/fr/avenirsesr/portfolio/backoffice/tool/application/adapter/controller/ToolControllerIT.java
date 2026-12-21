@@ -15,7 +15,6 @@ import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.ExternalUser
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.repository.ExternalUserRepository;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
-import fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.seeder.SeederRunner;
 import fr.avenirsesr.portfolio.backoffice.tool.domain.model.EToolType;
 import fr.avenirsesr.portfolio.backoffice.tool.domain.model.Tool;
 import fr.avenirsesr.portfolio.backoffice.tool.domain.port.output.repository.ToolRepository;
@@ -25,7 +24,6 @@ import fr.avenirsesr.portfolio.common.security.infrastructure.adapter.model.Hmac
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import java.util.Arrays;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,11 +49,6 @@ class ToolControllerIT extends ContainerConfigurationTest {
   @Autowired private ExternalUserRepository externalUserRepository;
   @Autowired private ExternalUserAffiliationService externalUserAffiliationService;
   @Autowired private InstitutionAdministratorTestHelper administratorTestHelper;
-
-  @BeforeAll
-  void setup(@Autowired SeederRunner seederRunner) {
-    seederRunner.run();
-  }
 
   private Institution institution(String uai) {
     return institutionRepository.findByUai(uai).orElseThrow();
