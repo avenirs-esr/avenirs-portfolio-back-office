@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WebsiteContentConfigurationDefaults.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">avenirs-portfolio-back-office</a> &gt; <a href="index.source.html" class="el_package">fr.avenirsesr.portfolio.backoffice.websitecontent.infrastructure.adapter.referencedata</a> &gt; <span class="el_source">WebsiteContentConfigurationDefaults.java</span></div><h1>WebsiteContentConfigurationDefaults.java</h1><pre class="source lang-java linenums">package fr.avenirsesr.portfolio.backoffice.websitecontent.infrastructure.adapter.referencedata;
+
+import fr.avenirsesr.portfolio.backoffice.shared.domain.model.EConfigurationScope;
+import fr.avenirsesr.portfolio.backoffice.shared.domain.port.output.repository.ConfigurationRepository;
+import fr.avenirsesr.portfolio.backoffice.websitecontent.domain.model.BuildLifeProjectConfiguration;
+import fr.avenirsesr.portfolio.backoffice.websitecontent.domain.model.EWebsiteContentConfiguration;
+import fr.avenirsesr.portfolio.backoffice.websitecontent.domain.port.input.WebsiteContentConfigurationService;
+import fr.avenirsesr.portfolio.common.dataset.ReferenceData;
+import fr.avenirsesr.portfolio.common.language.domain.model.enums.ELanguage;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+/** Default text of the life project page. */
+<span class="fc" id="L16">@Slf4j</span>
+@Component
+@RequiredArgsConstructor
+public class WebsiteContentConfigurationDefaults implements ReferenceData {
+  private final ConfigurationRepository configurationRepository;
+  private final WebsiteContentConfigurationService service;
+
+  @Override
+  public void initialize() {
+<span class="fc" id="L25">    if (configurationRepository.inScope(EConfigurationScope.WEBSITE_CONTENT).stream()</span>
+<span class="fc bfc" id="L26" title="All 2 branches covered.">        .anyMatch(</span>
+            configuration -&gt;
+<span class="pc bpc" id="L28" title="1 of 2 branches missed.">                configuration.getKey()</span>
+                    == EWebsiteContentConfiguration.BUILD_LIFE_PROJECT_CONTENT)) {
+<span class="fc" id="L30">      return;</span>
+    }
+<span class="fc" id="L32">    var config =</span>
+<span class="fc" id="L33">        Map.of(</span>
+            ELanguage.FRENCH,
+                new BuildLifeProjectConfiguration(
+                    &quot;### Imaginez votre futur en identifiant des trajectoires possibles ###\n\n&quot;
+                        + &quot;@@\n&quot;
+                        + &quot;Suite au travail sur vos intérêts, motivations et valeurs, et sur&quot;
+                        + &quot; l’exploration des futurs possibles, une ou plusieurs idées de projet de&quot;
+                        + &quot; vie peuvent se dessiner.\n&quot;
+                        + &quot;**La phase de validation de votre/vos projet(s) peut alors débuter.**\n&quot;
+                        + &quot;Les questions à se poser à ce stade sont :\n\n&quot;
+                        + &quot;-- **Quelles sont mes compétences acquises et utiles à ce projet ?**\n&quot;
+                        + &quot;-- **Quelles sont les nouvelles compétences à acquérir pour réaliser ce&quot;
+                        + &quot; projet ?**\n&quot;
+                        + &quot;-- **Comment les acquérir ?**\n&quot;
+                        + &quot;Les réponses à ces questions vous aideront à **construire une ou&quot;
+                        + &quot; plusieurs trajectoires cohérentes avec votre projet en combinant&quot;
+                        + &quot; plusieurs fiches de futurs possibles** (formations, mobilités, métiers&quot;
+                        + &quot; etc.) que vous avez ajoutées dans votre portfolio.\n&quot;
+                        + &quot;**Afin de vous guider dans votre réflexion, vous pourrez associer des&quot;
+                        + &quot; traces que vous avez ajoutées à votre portfolio de compétences.** Ces&quot;
+                        + &quot; traces vous serviront à prouver vos apprentissages et contribueront à&quot;
+                        + &quot; démontrer votre engagement et votre progression dans :\n\n&quot;
+                        + &quot;-- le développement de vos compétences\n&quot;
+                        + &quot;-- la construction d’un projet de vie cohérent avec votre parcours, vos&quot;
+                        + &quot; compétences et appétences.\n&quot;
+                        + &quot;@@\n&quot;),
+            ELanguage.ENGLISH,
+                new BuildLifeProjectConfiguration(
+                    &quot;### Imagine your future by identifying possible trajectories ###\n\n&quot;
+                        + &quot;@@\n&quot;
+                        + &quot;Following the work on your interests, motivations, and values, and on&quot;
+                        + &quot; exploring possible futures, one or more life project ideas may&quot;
+                        + &quot; emerge.\n&quot;
+                        + &quot;**The validation phase of your project(s) can then begin.**\n&quot;
+                        + &quot;The questions to ask at this stage are :\n\n&quot;
+                        + &quot;-- **What skills have I acquired that are useful for this project?**\n&quot;
+                        + &quot;-- **What new skills do I need to acquire to complete this project?**\n&quot;
+                        + &quot;-- **How can I acquire them?**\n&quot;
+                        + &quot;The answers to these questions will help you **build one or more&quot;
+                        + &quot; coherent trajectories with your project by combining several possible&quot;
+                        + &quot; future sheets** (training, mobility, careers, etc.) that you have added&quot;
+                        + &quot; to your portfolio.\n&quot;
+                        + &quot;**To guide you in your reflection, you can associate traces that you&quot;
+                        + &quot; have added to your skills portfolio.** These traces will serve to&quot;
+                        + &quot; demonstrate your learning and contribute to showing your commitment and&quot;
+                        + &quot; progress in :\n\n&quot;
+                        + &quot;-- the development of your skills\n&quot;
+                        + &quot;-- the construction of a coherent life project aligned with your path,&quot;
+                        + &quot; skills, and inclinations.\n&quot;
+                        + &quot;@@\n&quot;));
+<span class="fc" id="L83">    service.postLifeProjectConfiguration(config);</span>
+<span class="fc" id="L84">    log.info(&quot;✔ Default website content created&quot;);</span>
+<span class="fc" id="L85">  }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -47,7 +47,7 @@ public class WebsiteContentConfigurationServiceImpl implements WebsiteContentCon
 
 <span class="fc" id="L48">    return new BuildLifeProjectConfiguration(</span>
 <span class="fc" id="L49">        configurations.stream()</span>
-<span class="pc bpc" id="L50" title="1 of 2 branches missed.">            .filter(c -&gt; c.getKey() == EWebsiteContentConfiguration.BUILD_LIFE_PROJECT_CONTENT)</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">            .filter(c -&gt; c.getKey() == EWebsiteContentConfiguration.BUILD_LIFE_PROJECT_CONTENT)</span>
 <span class="fc" id="L51">            .findAny()</span>
 <span class="fc" id="L52">            .orElseThrow(</span>
                 () -&gt;

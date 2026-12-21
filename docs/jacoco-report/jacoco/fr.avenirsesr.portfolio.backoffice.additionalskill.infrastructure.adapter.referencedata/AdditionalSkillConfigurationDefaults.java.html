@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AdditionalSkillConfigurationDefaults.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">avenirs-portfolio-back-office</a> &gt; <a href="index.source.html" class="el_package">fr.avenirsesr.portfolio.backoffice.additionalskill.infrastructure.adapter.referencedata</a> &gt; <span class="el_source">AdditionalSkillConfigurationDefaults.java</span></div><h1>AdditionalSkillConfigurationDefaults.java</h1><pre class="source lang-java linenums">package fr.avenirsesr.portfolio.backoffice.additionalskill.infrastructure.adapter.referencedata;
+
+import fr.avenirsesr.portfolio.backoffice.additionalskill.domain.model.AdditionalSkillConfiguration;
+import fr.avenirsesr.portfolio.backoffice.additionalskill.domain.model.AdditionalSkillLevel;
+import fr.avenirsesr.portfolio.backoffice.additionalskill.domain.port.input.AdditionalSkillConfigurationService;
+import fr.avenirsesr.portfolio.backoffice.shared.domain.model.EConfigurationScope;
+import fr.avenirsesr.portfolio.backoffice.shared.domain.port.output.repository.ConfigurationRepository;
+import fr.avenirsesr.portfolio.common.dataset.ReferenceData;
+import fr.avenirsesr.portfolio.common.language.domain.model.enums.ELanguage;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+/** Default labels of the additional skill levels. */
+<span class="fc" id="L16">@Slf4j</span>
+@Component
+@RequiredArgsConstructor
+public class AdditionalSkillConfigurationDefaults implements ReferenceData {
+  private final ConfigurationRepository configurationRepository;
+  private final AdditionalSkillConfigurationService additionalSkillConfigurationService;
+
+  @Override
+  public void initialize() {
+<span class="fc bfc" id="L25" title="All 2 branches covered.">    if (configurationRepository.countAllInScope(EConfigurationScope.ADDITIONAL_SKILL) &gt; 0) {</span>
+<span class="fc" id="L26">      return;</span>
+    }
+<span class="fc" id="L28">    var frenchConfig =</span>
+        new AdditionalSkillConfiguration(
+            new AdditionalSkillLevel(&quot;Débutant&quot;, &quot;pas beaucoup d'expérience&quot;),
+            new AdditionalSkillLevel(&quot;Intermédiaire&quot;, &quot;un peu d'expérience&quot;),
+            new AdditionalSkillLevel(&quot;Compétent&quot;, &quot;bonne connaissance&quot;),
+            new AdditionalSkillLevel(&quot;Avancé&quot;, &quot;pas mal d'expérience&quot;),
+            new AdditionalSkillLevel(&quot;Expert&quot;, &quot;parfaite maîtrise&quot;));
+
+<span class="fc" id="L36">    var englishConfig =</span>
+        new AdditionalSkillConfiguration(
+            new AdditionalSkillLevel(&quot;Beginner&quot;, &quot;not much experience&quot;),
+            new AdditionalSkillLevel(&quot;Intermediate&quot;, &quot;some experience&quot;),
+            new AdditionalSkillLevel(&quot;Competent&quot;, &quot;good knowledge&quot;),
+            new AdditionalSkillLevel(&quot;Advanced&quot;, &quot;quite a lot of experience&quot;),
+            new AdditionalSkillLevel(&quot;Expert&quot;, &quot;perfect mastery&quot;));
+
+<span class="fc" id="L44">    var spanishConfig =</span>
+        new AdditionalSkillConfiguration(
+            new AdditionalSkillLevel(&quot;Principiante&quot;, &quot;poca experiencia&quot;),
+            new AdditionalSkillLevel(&quot;Intermedio&quot;, &quot;algo de experiencia&quot;),
+            new AdditionalSkillLevel(&quot;Competente&quot;, &quot;buen conocimiento&quot;),
+            new AdditionalSkillLevel(&quot;Avanzado&quot;, &quot;bastante experiencia&quot;),
+            new AdditionalSkillLevel(&quot;Experto&quot;, &quot;dominio perfecto&quot;));
+
+<span class="fc" id="L52">    additionalSkillConfigurationService.postConfiguration(</span>
+<span class="fc" id="L53">        Map.of(</span>
+            ELanguage.FRENCH, frenchConfig,
+            ELanguage.ENGLISH, englishConfig,
+            ELanguage.SPANISH, spanishConfig));
+
+<span class="fc" id="L58">    log.info(&quot;✔ Default additional skill levels created&quot;);</span>
+<span class="fc" id="L59">  }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
