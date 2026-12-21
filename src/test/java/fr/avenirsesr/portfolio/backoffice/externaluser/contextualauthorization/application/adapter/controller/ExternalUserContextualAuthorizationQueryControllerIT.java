@@ -19,7 +19,6 @@ import fr.avenirsesr.portfolio.backoffice.externaluser.contextualauthorization.d
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.repository.ExternalUserRepository;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
 import fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.client.ApiContextualAuthorizationProvider;
-import fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.seeder.SeederRunner;
 import fr.avenirsesr.portfolio.common.authorization.domain.model.enums.EAuthorization;
 import fr.avenirsesr.portfolio.common.authorization.domain.model.enums.EAuthorizationEntityType;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
@@ -31,7 +30,6 @@ import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -57,11 +55,6 @@ class ExternalUserContextualAuthorizationQueryControllerIT extends ContainerConf
   @Autowired private InstitutionAdministratorTestHelper administratorHelper;
 
   @MockitoBean private ApiContextualAuthorizationProvider provider;
-
-  @BeforeAll
-  void setup(@Autowired SeederRunner seederRunner) {
-    seederRunner.run();
-  }
 
   @BeforeEach
   void stubProvider() {

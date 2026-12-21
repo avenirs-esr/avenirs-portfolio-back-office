@@ -22,7 +22,6 @@ import fr.avenirsesr.portfolio.backoffice.institution.domain.model.InstitutionAd
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionAdministratorRepository;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
 import fr.avenirsesr.portfolio.backoffice.shared.domain.port.output.client.AvenirsSecurityClient;
-import fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.seeder.SeederRunner;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.security.accesscontrol.domain.model.enums.EPermission;
 import fr.avenirsesr.portfolio.common.security.infrastructure.adapter.model.HmacAuthenticationToken;
@@ -32,7 +31,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,11 +54,6 @@ public class InstitutionAdministratorControllerIT extends ContainerConfiguration
   @Autowired private InstitutionRepository institutionRepository;
   @Autowired private ExternalUserRepository externalUserRepository;
   @Autowired private InstitutionAdministratorRepository institutionAdministratorRepository;
-
-  @BeforeAll
-  void setup(@Autowired SeederRunner seederRunner) {
-    seederRunner.run();
-  }
 
   private String path(UUID userId) {
     return BASE_PATH + "/" + userId;

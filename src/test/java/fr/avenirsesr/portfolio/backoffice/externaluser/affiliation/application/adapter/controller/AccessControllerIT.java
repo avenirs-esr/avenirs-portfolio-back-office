@@ -11,12 +11,10 @@ import fr.avenirsesr.portfolio.backoffice.common.InstitutionAdministratorTestHel
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.repository.ExternalUserRepository;
 import fr.avenirsesr.portfolio.backoffice.group.domain.port.output.repository.GroupRepository;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
-import fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.seeder.SeederRunner;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.security.infrastructure.adapter.model.HmacAuthenticationToken;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -41,11 +39,6 @@ class AccessControllerIT extends ContainerConfigurationTest {
   @Autowired private InstitutionRepository institutionRepository;
   @Autowired private GroupRepository groupRepository;
   @Autowired private InstitutionAdministratorTestHelper administratorHelper;
-
-  @BeforeAll
-  void setup(@Autowired SeederRunner seederRunner) {
-    seederRunner.run();
-  }
 
   private static MockHttpServletRequestBuilder asStaffUser(
       MockHttpServletRequestBuilder builder, String eppn) {

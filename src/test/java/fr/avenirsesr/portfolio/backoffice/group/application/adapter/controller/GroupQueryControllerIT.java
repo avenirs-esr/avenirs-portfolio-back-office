@@ -15,7 +15,6 @@ import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.ExternalUserAffiliationImportSummary;
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.input.ExternalUserAffiliationService;
 import fr.avenirsesr.portfolio.backoffice.group.domain.port.output.repository.GroupRepository;
-import fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.seeder.SeederRunner;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.group.domain.model.enums.EGroupType;
 import fr.avenirsesr.portfolio.common.security.accesscontrol.domain.model.enums.EPermission;
@@ -24,7 +23,6 @@ import fr.avenirsesr.portfolio.common.security.infrastructure.adapter.model.Hmac
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import java.util.List;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -58,11 +56,6 @@ class GroupQueryControllerIT extends ContainerConfigurationTest {
 
   @Value("${security.authentication.api-key}")
   private String apiKeyValue;
-
-  @BeforeAll
-  void setup(@Autowired SeederRunner seederRunner) {
-    seederRunner.run();
-  }
 
   private UUID groupIdOf(String idSISco) {
     return groupRepository.findByIdSISco(idSISco).orElseThrow().getId();
