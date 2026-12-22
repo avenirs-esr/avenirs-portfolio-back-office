@@ -8,23 +8,22 @@ The back office module provides administrative capabilities for the Avenirs-ESR 
 
 ## Key Features
 
-- **Application Configuration**: System-wide settings and parameters management
 - **Institution Setup**: Multi-tenant institution configuration and customization
 - **Administrative Tools**: User management, monitoring, and system administration features
 
-## Two blocks
+## Scope
 
-| Block | Modules | Role |
-| --- | --- | --- |
-| Directory | `externaluser`, `institution`, `group`, `statistic`, `shared` | Who the users are, where they belong, what they can access |
-| Platform | `tool`, `cgu`, `websitecontent`, `additionalskill`, `trace`, `configuration`, `file` | Settings and contents of the application |
+This service is the directory: who the users are (`externaluser`), where they belong (`institution`,
+`group`), what they can access and the related statistics (`statistic`).
 
-The platform asks the directory through `tool/domain/port/output/InstitutionDirectory` only, and the
-directory does not know the platform. `ArchitectureTest` fails otherwise.
+The settings and contents of the application (tools, terms of use, website contents, configurations)
+are in [avenirs-portfolio-platform](https://github.com/avenirs-esr/avenirs-portfolio-platform),
+under the same `/back-office/...` paths. It asks this service for the institutions and the users
+through `/back-office/internal/...`, which is neither documented nor routed by the gateway.
 
 ## Purpose
 
-This module serves as the administrative interface for managing the ePortfolio platform, allowing administrators to configure institutions, manage system settings, and oversee the overall operation of the application.
+This module serves as the administrative interface for managing the ePortfolio platform, allowing administrators to configure institutions and oversee the overall operation of the application.
 
 
 ## 📦 Accès à `avenirs-portfolio-common` (GitHub Packages)

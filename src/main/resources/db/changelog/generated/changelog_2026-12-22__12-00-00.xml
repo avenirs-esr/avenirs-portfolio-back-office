@@ -1,0 +1,11 @@
+<?xml version="1.1" encoding="UTF-8" standalone="no"?>
+<!-- The tools went to avenirs-portfolio-platform. Their old table is kept for now, but it must not
+     prevent an institution from being deleted. -->
+<databaseChangeLog logicalFilePath="src/main/resources/db/changelog/generated/changelog_2026-12-22__12-00-00.xml" xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet author="bilelbanelhaq" id="20261222120000-1">
+        <preConditions onFail="MARK_RAN">
+            <foreignKeyConstraintExists foreignKeyTableName="tool" foreignKeyName="fk_tool_institution"/>
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="tool" constraintName="fk_tool_institution"/>
+    </changeSet>
+</databaseChangeLog>

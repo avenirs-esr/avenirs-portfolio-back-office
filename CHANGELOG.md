@@ -9,6 +9,10 @@ and [Conventional Commits](https://www.conventionalcommits.org/) standard.
 
 ## [Unreleased]
 
+- **Platform service**
+    - Tools, terms of use, website contents, additional skills, trace rules and files are removed:
+      avenirs-portfolio-platform serves them, with the same paths. Their tables are kept, unused,
+      and will be dropped later.
 - **Platform and directory apart**
     - The settings and contents of the application (tools, terms of use, website contents,
       configurations, files) no longer depend on the users, institutions and groups, except through
