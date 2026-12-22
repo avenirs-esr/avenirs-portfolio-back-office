@@ -1,7 +1,7 @@
 package fr.avenirsesr.portfolio.backoffice.websitecontent.domain.model;
 
-import fr.avenirsesr.portfolio.backoffice.shared.domain.model.EConfigurationValueType;
-import fr.avenirsesr.portfolio.backoffice.shared.domain.model.ETypedConfiguration;
+import fr.avenirsesr.portfolio.backoffice.configuration.domain.model.EConfigurationValueType;
+import fr.avenirsesr.portfolio.backoffice.configuration.domain.model.ETypedConfiguration;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 

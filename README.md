@@ -12,6 +12,16 @@ The back office module provides administrative capabilities for the Avenirs-ESR 
 - **Institution Setup**: Multi-tenant institution configuration and customization
 - **Administrative Tools**: User management, monitoring, and system administration features
 
+## Two blocks
+
+| Block | Modules | Role |
+| --- | --- | --- |
+| Directory | `externaluser`, `institution`, `group`, `statistic`, `shared` | Who the users are, where they belong, what they can access |
+| Platform | `tool`, `cgu`, `websitecontent`, `additionalskill`, `trace`, `configuration`, `file` | Settings and contents of the application |
+
+The platform asks the directory through `tool/domain/port/output/InstitutionDirectory` only, and the
+directory does not know the platform. `ArchitectureTest` fails otherwise.
+
 ## Purpose
 
 This module serves as the administrative interface for managing the ePortfolio platform, allowing administrators to configure institutions, manage system settings, and oversee the overall operation of the application.

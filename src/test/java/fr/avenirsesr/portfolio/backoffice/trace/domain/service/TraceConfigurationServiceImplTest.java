@@ -4,9 +4,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.*;
 
-import fr.avenirsesr.portfolio.backoffice.shared.domain.model.Configuration;
-import fr.avenirsesr.portfolio.backoffice.shared.domain.model.EConfigurationScope;
-import fr.avenirsesr.portfolio.backoffice.shared.domain.port.output.repository.ConfigurationRepository;
+import fr.avenirsesr.portfolio.backoffice.configuration.domain.model.Configuration;
+import fr.avenirsesr.portfolio.backoffice.configuration.domain.model.EConfigurationScope;
+import fr.avenirsesr.portfolio.backoffice.configuration.domain.port.output.repository.ConfigurationRepository;
 import fr.avenirsesr.portfolio.common.configuration.domain.exception.ConfigurationException;
 import fr.avenirsesr.portfolio.common.configuration.domain.model.ETraceConfiguration;
 import fr.avenirsesr.portfolio.common.configuration.domain.model.TraceConfiguration;

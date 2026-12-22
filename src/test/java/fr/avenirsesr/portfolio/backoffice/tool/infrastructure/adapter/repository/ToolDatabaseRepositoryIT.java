@@ -3,7 +3,7 @@ package fr.avenirsesr.portfolio.backoffice.tool.infrastructure.adapter.repositor
 import static org.junit.jupiter.api.Assertions.*;
 
 import fr.avenirsesr.portfolio.backoffice.ContainerConfigurationTest;
-import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
+import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.mapper.InstitutionApplicationMapper;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
 import fr.avenirsesr.portfolio.backoffice.tool.domain.model.EToolType;
 import fr.avenirsesr.portfolio.backoffice.tool.domain.model.Tool;
@@ -12,6 +12,7 @@ import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.file.domain.model.File;
 import fr.avenirsesr.portfolio.common.file.domain.model.enums.EFileType;
 import fr.avenirsesr.portfolio.common.file.domain.port.output.repository.FileRepository;
+import fr.avenirsesr.portfolio.common.institution.domain.data.InstitutionReadModel;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import jakarta.persistence.EntityManager;
 import java.util.List;
@@ -41,13 +42,14 @@ class ToolDatabaseRepositoryIT extends ContainerConfigurationTest {
             false));
   }
 
-  private Tool saved(String name, Institution institution) {
+  private Tool saved(String name, InstitutionReadModel institution) {
     return toolDatabaseRepository.save(
         Tool.create(name, "Description", "https://tool.example.fr", null, institution));
   }
 
-  private Institution institution(String uai) {
-    return institutionRepository.findByUai(uai).orElseThrow();
+  private InstitutionReadModel institution(String uai) {
+    return InstitutionApplicationMapper.toInstitutionReadModel(
+        institutionRepository.findByUai(uai).orElseThrow());
   }
 
   private static List<UUID> idsOf(PagedResult<Tool> page) {
@@ -82,7 +84,7 @@ class ToolDatabaseRepositoryIT extends ContainerConfigurationTest {
   @Test
   void shouldStoreRegionalToolOfPrimaryInstitution() {
     BddLogger.given("a tool of the seeded Rennes university, with a registered banner");
-    var rennes = institutionRepository.findByUai(RENNES_UAI).orElseThrow();
+    var rennes = institution(RENNES_UAI);
     var banner = savedBanner();
     var tool =
         Tool.create("ENT", "Espace numérique de travail", "https://ent.example.fr", banner, rennes);
@@ -95,14 +97,14 @@ class ToolDatabaseRepositoryIT extends ContainerConfigurationTest {
     assertEquals(banner.getId(), storedBanner.getId());
     assertEquals("banner.png", storedBanner.getFileName());
     assertEquals(EFileType.PNG, storedBanner.getFileType());
-    assertEquals(rennes.getId(), stored.getInstitution().orElseThrow().getId());
+    assertEquals(rennes.id(), stored.getInstitution().orElseThrow().id());
     assertEquals(EToolType.REGIONAL, stored.getType());
   }
 
   @Test
   void shouldStoreLocalToolOfSecondaryInstitution() {
     BddLogger.given("a tool of the seeded Rennes IUT");
-    var rennesIut = institutionRepository.findByUai(RENNES_IUT_UAI).orElseThrow();
+    var rennesIut = institution(RENNES_IUT_UAI);
     var tool =
         Tool.create(
             "Emploi du temps", "Planning de l'IUT", "https://edt.example.fr", null, rennesIut);
@@ -111,7 +113,7 @@ class ToolDatabaseRepositoryIT extends ContainerConfigurationTest {
     var stored = saveAndReload(tool);
 
     BddLogger.then("it keeps its institution and is local");
-    assertEquals(rennesIut.getId(), stored.getInstitution().orElseThrow().getId());
+    assertEquals(rennesIut.id(), stored.getInstitution().orElseThrow().id());
     assertEquals(EToolType.LOCAL, stored.getType());
   }
 
@@ -149,7 +151,7 @@ class ToolDatabaseRepositoryIT extends ContainerConfigurationTest {
     BddLogger.when("reading the tools of Rennes and its IUT without type");
     var page =
         toolDatabaseRepository.findAllOfInstitutions(
-            List.of(institution(RENNES_UAI).getId(), institution(RENNES_IUT_UAI).getId()),
+            List.of(institution(RENNES_UAI), institution(RENNES_IUT_UAI)),
             null,
             new PageCriteria(0, 10));
 
@@ -165,7 +167,7 @@ class ToolDatabaseRepositoryIT extends ContainerConfigurationTest {
     var local = saved("Local", institution(RENNES_IUT_UAI));
     entityManager.flush();
     entityManager.clear();
-    var rennesIds = List.of(institution(RENNES_UAI).getId(), institution(RENNES_IUT_UAI).getId());
+    var rennesIds = List.of(institution(RENNES_UAI), institution(RENNES_IUT_UAI));
 
     BddLogger.when("reading the tools of Rennes and its IUT by type");
     var regionals =
@@ -214,7 +216,7 @@ class ToolDatabaseRepositoryIT extends ContainerConfigurationTest {
     BddLogger.when("reading the national tools and those of Rennes and its IUT");
     var page =
         toolDatabaseRepository.findAllNationalOrOfInstitutions(
-            List.of(institution(RENNES_UAI).getId(), institution(RENNES_IUT_UAI).getId()),
+            List.of(institution(RENNES_UAI), institution(RENNES_IUT_UAI)),
             null,
             new PageCriteria(0, 10));
 
@@ -231,7 +233,7 @@ class ToolDatabaseRepositoryIT extends ContainerConfigurationTest {
     var local = saved("Local", institution(RENNES_IUT_UAI));
     entityManager.flush();
     entityManager.clear();
-    var rennesIds = List.of(institution(RENNES_UAI).getId(), institution(RENNES_IUT_UAI).getId());
+    var rennesIds = List.of(institution(RENNES_UAI), institution(RENNES_IUT_UAI));
 
     BddLogger.when("reading them by type");
 

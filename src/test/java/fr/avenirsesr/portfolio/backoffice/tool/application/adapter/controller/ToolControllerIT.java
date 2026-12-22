@@ -13,12 +13,14 @@ import fr.avenirsesr.portfolio.backoffice.common.InstitutionAdministratorTestHel
 import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.input.ExternalUserAffiliationService;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.ExternalUser;
 import fr.avenirsesr.portfolio.backoffice.externaluser.domain.port.output.repository.ExternalUserRepository;
+import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.mapper.InstitutionApplicationMapper;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
 import fr.avenirsesr.portfolio.backoffice.tool.domain.model.EToolType;
 import fr.avenirsesr.portfolio.backoffice.tool.domain.model.Tool;
 import fr.avenirsesr.portfolio.backoffice.tool.domain.port.output.repository.ToolRepository;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
+import fr.avenirsesr.portfolio.common.institution.domain.data.InstitutionReadModel;
 import fr.avenirsesr.portfolio.common.security.accesscontrol.domain.model.enums.EPermission;
 import fr.avenirsesr.portfolio.common.security.infrastructure.adapter.model.HmacAuthenticationToken;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
@@ -55,7 +57,10 @@ class ToolControllerIT extends ContainerConfigurationTest {
   }
 
   private Tool savedTool(String name, String institutionUai) {
-    Institution institution = institutionUai == null ? null : institution(institutionUai);
+    InstitutionReadModel institution =
+        institutionUai == null
+            ? null
+            : InstitutionApplicationMapper.toInstitutionReadModel(institution(institutionUai));
     return toolRepository.save(Tool.create(name, DESCRIPTION, URL, null, institution));
   }
 

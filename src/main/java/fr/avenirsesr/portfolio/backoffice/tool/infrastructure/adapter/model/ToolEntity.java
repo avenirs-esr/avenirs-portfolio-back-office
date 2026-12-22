@@ -1,14 +1,11 @@
 package fr.avenirsesr.portfolio.backoffice.tool.infrastructure.adapter.model;
 
-import fr.avenirsesr.portfolio.backoffice.institution.infrastructure.adapter.model.InstitutionEntity;
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.model.AvenirsBaseEntity;
 import fr.avenirsesr.portfolio.common.file.infrastructure.adapter.model.FileEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
@@ -39,9 +36,9 @@ public class ToolEntity extends AvenirsBaseEntity {
   @JoinColumn(name = "banner_id")
   private FileEntity banner;
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "institution_id")
-  private InstitutionEntity institution;
+  /** Institution of the directory, resolved through InstitutionDirectory: no join on its tables. */
+  @Column(name = "institution_id")
+  private UUID institutionId;
 
   private ToolEntity(
       UUID id,
@@ -49,7 +46,7 @@ public class ToolEntity extends AvenirsBaseEntity {
       String description,
       String url,
       FileEntity banner,
-      InstitutionEntity institution,
+      UUID institutionId,
       Instant createdAt,
       Instant updatedAt) {
     this.setId(id);
@@ -57,7 +54,7 @@ public class ToolEntity extends AvenirsBaseEntity {
     this.description = description;
     this.url = url;
     this.banner = banner;
-    this.institution = institution;
+    this.institutionId = institutionId;
     this.setCreatedAt(createdAt);
     this.setUpdatedAt(updatedAt);
   }
@@ -68,9 +65,9 @@ public class ToolEntity extends AvenirsBaseEntity {
       String description,
       String url,
       FileEntity banner,
-      InstitutionEntity institution,
+      UUID institutionId,
       Instant createdAt,
       Instant updatedAt) {
-    return new ToolEntity(id, name, description, url, banner, institution, createdAt, updatedAt);
+    return new ToolEntity(id, name, description, url, banner, institutionId, createdAt, updatedAt);
   }
 }

@@ -2,8 +2,8 @@ package fr.avenirsesr.portfolio.backoffice.additionalskill.infrastructure.servic
 
 import fr.avenirsesr.portfolio.backoffice.additionalskill.domain.port.input.AdditionalSkillConfigurationService;
 import fr.avenirsesr.portfolio.backoffice.additionalskill.domain.service.AdditionalSkillConfigurationServiceImpl;
-import fr.avenirsesr.portfolio.backoffice.shared.domain.port.input.service.ConfigurationTranslationService;
-import fr.avenirsesr.portfolio.backoffice.shared.domain.port.output.repository.ConfigurationRepository;
+import fr.avenirsesr.portfolio.backoffice.configuration.domain.port.input.service.ConfigurationTranslationService;
+import fr.avenirsesr.portfolio.backoffice.configuration.domain.port.output.repository.ConfigurationRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

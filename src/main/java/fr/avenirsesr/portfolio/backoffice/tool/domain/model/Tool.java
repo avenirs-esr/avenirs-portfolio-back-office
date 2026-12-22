@@ -1,8 +1,8 @@
 package fr.avenirsesr.portfolio.backoffice.tool.domain.model;
 
-import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
 import fr.avenirsesr.portfolio.common.data.domain.model.AvenirsBaseModel;
 import fr.avenirsesr.portfolio.common.file.domain.model.File;
+import fr.avenirsesr.portfolio.common.institution.domain.data.InstitutionReadModel;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,7 +21,7 @@ public class Tool extends AvenirsBaseModel {
   private File banner;
 
   @Getter(AccessLevel.NONE)
-  private Institution institution;
+  private InstitutionReadModel institution;
 
   private Tool(
       UUID id,
@@ -29,7 +29,7 @@ public class Tool extends AvenirsBaseModel {
       String description,
       String url,
       File banner,
-      Institution institution,
+      InstitutionReadModel institution,
       Instant createdAt,
       Instant updatedAt) {
     super(id, createdAt, updatedAt);
@@ -41,7 +41,7 @@ public class Tool extends AvenirsBaseModel {
   }
 
   public static Tool create(
-      String name, String description, String url, File banner, Institution institution) {
+      String name, String description, String url, File banner, InstitutionReadModel institution) {
     Instant now = Instant.now();
     return new Tool(UUID.randomUUID(), name, description, url, banner, institution, now, now);
   }
@@ -52,7 +52,7 @@ public class Tool extends AvenirsBaseModel {
       String description,
       String url,
       File banner,
-      Institution institution,
+      InstitutionReadModel institution,
       Instant createdAt,
       Instant updatedAt) {
     return new Tool(id, name, description, url, banner, institution, createdAt, updatedAt);
@@ -62,7 +62,7 @@ public class Tool extends AvenirsBaseModel {
     return Optional.ofNullable(banner);
   }
 
-  public Optional<Institution> getInstitution() {
+  public Optional<InstitutionReadModel> getInstitution() {
     return Optional.ofNullable(institution);
   }
 
@@ -70,7 +70,7 @@ public class Tool extends AvenirsBaseModel {
     if (institution == null) {
       return EToolType.NATIONAL;
     }
-    return switch (institution.getType()) {
+    return switch (institution.type()) {
       case PRIMARY -> EToolType.REGIONAL;
       case SECONDARY -> EToolType.LOCAL;
     };

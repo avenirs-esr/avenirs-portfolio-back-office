@@ -2,35 +2,26 @@ package fr.avenirsesr.portfolio.backoffice.tool.domain.model;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
 import fr.avenirsesr.portfolio.common.file.domain.model.File;
 import fr.avenirsesr.portfolio.common.file.domain.model.enums.EFileType;
+import fr.avenirsesr.portfolio.common.institution.domain.data.InstitutionReadModel;
 import fr.avenirsesr.portfolio.common.institution.domain.model.enums.EInstitutionType;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class ToolTest {
-  private static final Institution PRIMARY_INSTITUTION =
-      Institution.create(
-          UUID.randomUUID(),
-          "Université de Rennes",
-          "UR",
-          "0350001A",
-          "13000550100015",
-          EInstitutionType.PRIMARY,
-          null);
-  private static final Institution SECONDARY_INSTITUTION =
-      Institution.create(
+  private static final InstitutionReadModel PRIMARY_INSTITUTION =
+      new InstitutionReadModel(
+          UUID.randomUUID(), "Université de Rennes", EInstitutionType.PRIMARY, null);
+  private static final InstitutionReadModel SECONDARY_INSTITUTION =
+      new InstitutionReadModel(
           UUID.randomUUID(),
           "Université de Rennes - IUT",
-          "IUT-R",
-          "0350002B",
-          "13000550100023",
           EInstitutionType.SECONDARY,
-          PRIMARY_INSTITUTION);
+          PRIMARY_INSTITUTION.id());
 
-  private static Tool toolOf(Institution institution) {
+  private static Tool toolOf(InstitutionReadModel institution) {
     return Tool.create(
         "Moodle", "Plateforme de cours", "https://moodle.example.fr", null, institution);
   }
