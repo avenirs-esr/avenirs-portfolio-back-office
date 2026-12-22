@@ -17,4 +17,5 @@ src/main/resources/db/changelog/generated/changelog_2026-11-17__09-00-00.xml
 src/main/resources/db/changelog/generated/changelog_2026-11-17__12-00-00.xml
 src/main/resources/db/changelog/generated/changelog_2026-11-25__14-01-49.xml
 src/main/resources/db/changelog/generated/changelog_2026-12-08__10-00-00.xml
+src/main/resources/db/changelog/generated/changelog_2026-12-22__12-00-00.xml
 src/main/resources/db/changelog/db.changelog-triggers.xml
