@@ -20,9 +20,7 @@ public class ToolApplicationMapper {
         tool.getUrl(),
         tool.getType(),
         tool.getInstitution()
-            .map(
-                institution ->
-                    new InstitutionReferenceDTO(institution.getId(), institution.getName()))
+            .map(institution -> new InstitutionReferenceDTO(institution.id(), institution.name()))
             .orElse(null),
         FileDTO.fromDomain(tool.getBanner()),
         tool.getCreatedAt(),

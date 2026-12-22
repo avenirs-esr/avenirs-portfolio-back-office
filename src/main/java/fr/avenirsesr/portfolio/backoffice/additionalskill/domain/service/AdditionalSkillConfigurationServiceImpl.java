@@ -4,10 +4,10 @@ import fr.avenirsesr.portfolio.backoffice.additionalskill.domain.model.Additiona
 import fr.avenirsesr.portfolio.backoffice.additionalskill.domain.model.AdditionalSkillLevel;
 import fr.avenirsesr.portfolio.backoffice.additionalskill.domain.model.EAdditionalSkillConfiguration;
 import fr.avenirsesr.portfolio.backoffice.additionalskill.domain.port.input.AdditionalSkillConfigurationService;
-import fr.avenirsesr.portfolio.backoffice.shared.domain.model.Configuration;
-import fr.avenirsesr.portfolio.backoffice.shared.domain.model.EConfigurationScope;
-import fr.avenirsesr.portfolio.backoffice.shared.domain.port.input.service.ConfigurationTranslationService;
-import fr.avenirsesr.portfolio.backoffice.shared.domain.port.output.repository.ConfigurationRepository;
+import fr.avenirsesr.portfolio.backoffice.configuration.domain.model.Configuration;
+import fr.avenirsesr.portfolio.backoffice.configuration.domain.model.EConfigurationScope;
+import fr.avenirsesr.portfolio.backoffice.configuration.domain.port.input.service.ConfigurationTranslationService;
+import fr.avenirsesr.portfolio.backoffice.configuration.domain.port.output.repository.ConfigurationRepository;
 import fr.avenirsesr.portfolio.common.language.domain.model.enums.ELanguage;
 import java.util.ArrayList;
 import java.util.List;

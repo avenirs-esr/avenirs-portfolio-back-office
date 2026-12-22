@@ -41,6 +41,12 @@ public class TransactionalInstitutionAdministratorService
 
   @Override
   @Transactional(readOnly = true)
+  public List<UUID> administeredInstitutionIds(String eppn) {
+    return delegate.administeredInstitutionIds(eppn);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public void requireAdministered(List<UUID> institutionIds) {
     delegate.requireAdministered(institutionIds);
   }

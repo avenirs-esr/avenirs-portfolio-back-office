@@ -21,6 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.avenirsesr.portfolio.backoffice.ContainerConfigurationTest;
 import fr.avenirsesr.portfolio.backoffice.common.InstitutionAdministratorTestHelper;
+import fr.avenirsesr.portfolio.backoffice.institution.application.adapter.mapper.InstitutionApplicationMapper;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
 import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
 import fr.avenirsesr.portfolio.backoffice.tool.application.adapter.dto.CreateLocalToolRequest;
@@ -33,6 +34,7 @@ import fr.avenirsesr.portfolio.common.file.domain.model.File;
 import fr.avenirsesr.portfolio.common.file.domain.model.enums.EFileType;
 import fr.avenirsesr.portfolio.common.file.domain.port.output.repository.FileRepository;
 import fr.avenirsesr.portfolio.common.file.domain.port.output.service.FileStorageService;
+import fr.avenirsesr.portfolio.common.institution.domain.data.InstitutionReadModel;
 import fr.avenirsesr.portfolio.common.security.accesscontrol.domain.model.enums.EPermission;
 import fr.avenirsesr.portfolio.common.security.infrastructure.adapter.model.HmacAuthenticationToken;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
@@ -84,10 +86,11 @@ class ToolAdminControllerIT extends ContainerConfigurationTest {
   }
 
   private Tool existingTool(String institutionUai, File banner) {
-    Institution institution =
+    InstitutionReadModel institution =
         institutionUai == null
             ? null
-            : institutionRepository.findByUai(institutionUai).orElseThrow();
+            : InstitutionApplicationMapper.toInstitutionReadModel(
+                institutionRepository.findByUai(institutionUai).orElseThrow());
     return toolRepository.save(Tool.create(NAME, DESCRIPTION, URL, banner, institution));
   }
 
@@ -141,10 +144,11 @@ class ToolAdminControllerIT extends ContainerConfigurationTest {
   }
 
   private Tool savedTool(String name, String institutionUai) {
-    Institution institution =
+    InstitutionReadModel institution =
         institutionUai == null
             ? null
-            : institutionRepository.findByUai(institutionUai).orElseThrow();
+            : InstitutionApplicationMapper.toInstitutionReadModel(
+                institutionRepository.findByUai(institutionUai).orElseThrow());
     return toolRepository.save(Tool.create(name, DESCRIPTION, URL, null, institution));
   }
 
@@ -505,7 +509,7 @@ class ToolAdminControllerIT extends ContainerConfigurationTest {
       BddLogger.then("it should store a tool attached to Rennes");
       assertThat(storedToolOf(result).getInstitution())
           .get()
-          .extracting(Institution::getId)
+          .extracting(InstitutionReadModel::id)
           .isEqualTo(rennesId);
     }
 
@@ -529,7 +533,7 @@ class ToolAdminControllerIT extends ContainerConfigurationTest {
       BddLogger.then("it should store a tool attached to the IUT of Rennes");
       assertThat(storedToolOf(result).getInstitution())
           .get()
-          .extracting(Institution::getId)
+          .extracting(InstitutionReadModel::id)
           .isEqualTo(rennesIutId);
     }
 
@@ -708,7 +712,10 @@ class ToolAdminControllerIT extends ContainerConfigurationTest {
       assertThat(stored.getName()).isEqualTo(UPDATE.name());
       assertThat(stored.getDescription()).isEqualTo(UPDATE.description());
       assertThat(stored.getUrl()).isEqualTo(UPDATE.url());
-      assertThat(stored.getInstitution()).get().extracting(Institution::getId).isEqualTo(rennesId);
+      assertThat(stored.getInstitution())
+          .get()
+          .extracting(InstitutionReadModel::id)
+          .isEqualTo(rennesId);
     }
 
     @Test

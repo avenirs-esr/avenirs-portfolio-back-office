@@ -18,7 +18,7 @@ public class InstitutionApplicationMapper {
     return new InstitutionReferenceData(institution.getId(), institution.getName());
   }
 
-  private static InstitutionReadModel toInstitutionReadModel(Institution institution) {
+  public static InstitutionReadModel toInstitutionReadModel(Institution institution) {
     return new InstitutionReadModel(
         institution.getId(),
         institution.getName(),

@@ -1,6 +1,6 @@
 package fr.avenirsesr.portfolio.backoffice.trace.infrastructure.service;
 
-import fr.avenirsesr.portfolio.backoffice.shared.domain.port.output.repository.ConfigurationRepository;
+import fr.avenirsesr.portfolio.backoffice.configuration.domain.port.output.repository.ConfigurationRepository;
 import fr.avenirsesr.portfolio.backoffice.trace.domain.port.input.TraceConfigurationService;
 import fr.avenirsesr.portfolio.backoffice.trace.domain.service.TraceConfigurationServiceImpl;
 import lombok.extern.slf4j.Slf4j;

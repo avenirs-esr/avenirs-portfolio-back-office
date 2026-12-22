@@ -6,23 +6,15 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
-import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.model.ExternalUserAffiliationScope;
-import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.input.ExternalUserAffiliationService;
-import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.ExternalUser;
-import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.enums.EExternalSource;
-import fr.avenirsesr.portfolio.backoffice.institution.domain.exception.InstitutionNotFoundException;
-import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
-import fr.avenirsesr.portfolio.backoffice.institution.domain.port.input.InstitutionAdministratorService;
-import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
-import fr.avenirsesr.portfolio.backoffice.shared.domain.port.input.service.LoggedInExternalUserService;
+import fr.avenirsesr.portfolio.backoffice.tool.domain.exception.ToolInstitutionNotFoundException;
 import fr.avenirsesr.portfolio.backoffice.tool.domain.exception.ToolNotFoundException;
 import fr.avenirsesr.portfolio.backoffice.tool.domain.model.EToolType;
 import fr.avenirsesr.portfolio.backoffice.tool.domain.model.Tool;
+import fr.avenirsesr.portfolio.backoffice.tool.domain.port.output.InstitutionDirectory;
 import fr.avenirsesr.portfolio.backoffice.tool.domain.port.output.repository.ToolRepository;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageInfo;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
-import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.error.domain.exception.FieldValidationException;
 import fr.avenirsesr.portfolio.common.error.domain.model.enums.EErrorCode;
 import fr.avenirsesr.portfolio.common.file.domain.exception.FileTypeNotSupportedException;
@@ -30,13 +22,12 @@ import fr.avenirsesr.portfolio.common.file.domain.model.File;
 import fr.avenirsesr.portfolio.common.file.domain.model.FileContent;
 import fr.avenirsesr.portfolio.common.file.domain.model.enums.EFileType;
 import fr.avenirsesr.portfolio.common.file.domain.port.input.FileResourceService;
+import fr.avenirsesr.portfolio.common.institution.domain.data.InstitutionReadModel;
 import fr.avenirsesr.portfolio.common.institution.domain.model.enums.EInstitutionType;
 import fr.avenirsesr.portfolio.common.security.domain.exception.UserNotAuthorizedException;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
-import fr.avenirsesr.portfolio.common.user.domain.model.enums.EUserStatus;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -48,8 +39,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class ToolServiceImplTest {
-  private static final String STAFF_EPPN = "ethan.perrin@university.com";
-  private static final String LEARNER_EPPN = "arthur.lambert@university.com";
   private static final String NAME = "Moodle";
   private static final String DESCRIPTION = "Plateforme de cours en ligne";
   private static final String URL = "https://moodle.example.fr";
@@ -59,66 +48,23 @@ class ToolServiceImplTest {
   private static final FileContent BANNER_CONTENT = FileContent.ofBytes(new byte[] {1, 2, 3});
 
   @Mock private ToolRepository toolRepository;
-  @Mock private InstitutionRepository institutionRepository;
-  @Mock private ExternalUserAffiliationService externalUserAffiliationService;
-  @Mock private LoggedInExternalUserService loggedInExternalUserService;
+  @Mock private InstitutionDirectory institutionDirectory;
   @Mock private FileResourceService fileResourceService;
-  @Mock private InstitutionAdministratorService institutionAdministratorService;
 
   @InjectMocks private ToolServiceImpl service;
 
-  private static Institution primaryInstitution() {
-    return Institution.create(
-        UUID.randomUUID(),
-        "Université de Rennes",
-        "UR",
-        "0350001A",
-        "13000550100015",
-        EInstitutionType.PRIMARY,
-        null);
+  private static InstitutionReadModel primaryInstitution() {
+    return new InstitutionReadModel(
+        UUID.randomUUID(), "Université de Rennes", EInstitutionType.PRIMARY, null);
   }
 
-  private static Institution secondaryInstitution(Institution parent) {
-    return Institution.create(
-        UUID.randomUUID(),
-        "Université de Rennes - IUT",
-        "IUT-R",
-        "0350002B",
-        "13000550100023",
-        EInstitutionType.SECONDARY,
-        parent);
+  private static InstitutionReadModel secondaryInstitution(InstitutionReadModel parent) {
+    return new InstitutionReadModel(
+        UUID.randomUUID(), "Université de Rennes - IUT", EInstitutionType.SECONDARY, parent.id());
   }
 
-  private static ExternalUser staff() {
-    return ExternalUser.create(
-        STAFF_EPPN,
-        "STAFF-0001",
-        EExternalSource.BACK_OFFICE,
-        "0350001A",
-        Set.of(EUserCategory.STAFF),
-        STAFF_EPPN,
-        "Ethan",
-        "Perrin",
-        EUserStatus.ACTIVE);
-  }
-
-  private static ExternalUser learner() {
-    return ExternalUser.create(
-        LEARNER_EPPN,
-        "STUDENT-0001",
-        EExternalSource.BACK_OFFICE,
-        "0350002B",
-        Set.of(EUserCategory.STUDENT),
-        LEARNER_EPPN,
-        "Arthur",
-        "Lambert",
-        EUserStatus.ACTIVE);
-  }
-
-  private void learnerScopeIs(List<UUID> institutionIds) {
-    when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(learner());
-    when(externalUserAffiliationService.studentScope(LEARNER_EPPN))
-        .thenReturn(new ExternalUserAffiliationScope(institutionIds, List.of()));
+  private void learnerScopeIs(List<InstitutionReadModel> institutions) {
+    when(institutionDirectory.learnerInstitutions()).thenReturn(institutions);
   }
 
   private static File banner() {
@@ -132,13 +78,13 @@ class ToolServiceImplTest {
         false);
   }
 
-  private Tool existingTool(File banner, Institution institution) {
+  private Tool existingTool(File banner, InstitutionReadModel institution) {
     Tool tool = Tool.create(NAME, DESCRIPTION, URL, banner, institution);
     when(toolRepository.findById(tool.getId())).thenReturn(Optional.of(tool));
     return tool;
   }
 
-  private static Tool tool(File banner, Institution institution) {
+  private static Tool tool(File banner, InstitutionReadModel institution) {
     return Tool.create(NAME, DESCRIPTION, URL, banner, institution);
   }
 
@@ -156,16 +102,13 @@ class ToolServiceImplTest {
     when(toolRepository.save(any(Tool.class))).thenAnswer(invocation -> invocation.getArgument(0));
   }
 
-  private void administeredScope(Institution institution, boolean allowed) {
-    administeredScope(List.of(institution.getId()), allowed);
+  private void administeredScope(InstitutionReadModel institution, boolean allowed) {
+    administeredScope(List.of(institution), allowed);
   }
 
-  private void administeredScope(List<UUID> institutionIds, boolean allowed) {
-    if (!allowed) {
-      doThrow(new UserNotAuthorizedException())
-          .when(institutionAdministratorService)
-          .requireAdministered(institutionIds);
-    }
+  private void administeredScope(List<InstitutionReadModel> institutions, boolean allowed) {
+    when(institutionDirectory.administeredInstitutions())
+        .thenReturn(allowed ? institutions : List.of(primaryInstitution()));
   }
 
   @Nested
@@ -198,7 +141,7 @@ class ToolServiceImplTest {
       service.createNationalTool(NAME, DESCRIPTION, URL);
 
       BddLogger.then("it should neither resolve the logged-in staff nor its affiliations");
-      verifyNoInteractions(loggedInExternalUserService, externalUserAffiliationService);
+      verifyNoInteractions(institutionDirectory);
     }
 
     @Test
@@ -288,14 +231,14 @@ class ToolServiceImplTest {
     @Test
     void thenItShouldSaveARegionalToolForAnAccessiblePrimaryInstitution() {
       BddLogger.given("a primary institution accessible to the logged-in staff");
-      Institution institution = primaryInstitution();
-      when(institutionRepository.findById(institution.getId()))
-          .thenReturn(Optional.of(institution));
+      InstitutionReadModel institution = primaryInstitution();
+      when(institutionDirectory.findAllById(List.of(institution.id())))
+          .thenReturn(List.of(institution));
       administeredScope(institution, true);
       savingReturnsTheTool();
 
       BddLogger.when("creating a tool for this institution");
-      Tool tool = service.createLocalTool(NAME, DESCRIPTION, URL, institution.getId());
+      Tool tool = service.createLocalTool(NAME, DESCRIPTION, URL, institution.id());
 
       BddLogger.then("it should save a regional tool attached to the institution");
       assertThat(tool.getInstitution()).contains(institution);
@@ -306,14 +249,14 @@ class ToolServiceImplTest {
     @Test
     void thenItShouldSaveALocalToolForAnAccessibleSecondaryInstitution() {
       BddLogger.given("a secondary institution accessible to the logged-in staff");
-      Institution institution = secondaryInstitution(primaryInstitution());
-      when(institutionRepository.findById(institution.getId()))
-          .thenReturn(Optional.of(institution));
+      InstitutionReadModel institution = secondaryInstitution(primaryInstitution());
+      when(institutionDirectory.findAllById(List.of(institution.id())))
+          .thenReturn(List.of(institution));
       administeredScope(institution, true);
       savingReturnsTheTool();
 
       BddLogger.when("creating a tool for this institution");
-      Tool tool = service.createLocalTool(NAME, DESCRIPTION, URL, institution.getId());
+      Tool tool = service.createLocalTool(NAME, DESCRIPTION, URL, institution.id());
 
       BddLogger.then("it should save a local tool attached to the institution");
       assertThat(tool.getInstitution()).contains(institution);
@@ -323,15 +266,15 @@ class ToolServiceImplTest {
     @Test
     void thenItShouldRejectAnInstitutionOutsideTheStaffScope() {
       BddLogger.given("an institution the logged-in staff has no access to");
-      Institution institution = primaryInstitution();
-      when(institutionRepository.findById(institution.getId()))
-          .thenReturn(Optional.of(institution));
+      InstitutionReadModel institution = primaryInstitution();
+      when(institutionDirectory.findAllById(List.of(institution.id())))
+          .thenReturn(List.of(institution));
       administeredScope(institution, false);
 
       BddLogger.when("creating a tool for this institution");
       assertThrows(
           UserNotAuthorizedException.class,
-          () -> service.createLocalTool(NAME, DESCRIPTION, URL, institution.getId()));
+          () -> service.createLocalTool(NAME, DESCRIPTION, URL, institution.id()));
 
       BddLogger.then("it should be refused, without saving anything");
       verify(toolRepository, never()).save(any());
@@ -341,15 +284,15 @@ class ToolServiceImplTest {
     void thenItShouldRejectAnUnknownInstitution() {
       BddLogger.given("an institution id matching no institution");
       UUID institutionId = UUID.randomUUID();
-      when(institutionRepository.findById(institutionId)).thenReturn(Optional.empty());
+      when(institutionDirectory.findAllById(List.of(institutionId))).thenReturn(List.of());
 
       BddLogger.when("creating a tool for this institution");
       assertThrows(
-          InstitutionNotFoundException.class,
+          ToolInstitutionNotFoundException.class,
           () -> service.createLocalTool(NAME, DESCRIPTION, URL, institutionId));
 
       BddLogger.then("it should report the institution as not found, without saving anything");
-      verifyNoInteractions(toolRepository, externalUserAffiliationService);
+      verifyNoInteractions(toolRepository);
     }
 
     @Test
@@ -362,7 +305,7 @@ class ToolServiceImplTest {
 
       BddLogger.then("it should reject it as null, without saving anything");
       assertThat(exception.getErrorCode()).isEqualTo(EErrorCode.NOT_NULL);
-      verifyNoInteractions(toolRepository, institutionRepository);
+      verifyNoInteractions(toolRepository, institutionDirectory);
     }
 
     @Test
@@ -373,7 +316,7 @@ class ToolServiceImplTest {
           () -> service.createLocalTool(NAME, "a".repeat(201), URL, UUID.randomUUID()));
 
       BddLogger.then("it should be rejected before any lookup");
-      verifyNoInteractions(toolRepository, institutionRepository, loggedInExternalUserService);
+      verifyNoInteractions(toolRepository, institutionDirectory);
     }
   }
 
@@ -400,7 +343,7 @@ class ToolServiceImplTest {
       assertThat(tool.getType()).isEqualTo(EToolType.NATIONAL);
       assertThat(tool.getBanner()).contains(banner);
       verify(toolRepository).save(existing);
-      verifyNoInteractions(loggedInExternalUserService, externalUserAffiliationService);
+      verifyNoInteractions(institutionDirectory);
     }
 
     @Test
@@ -452,7 +395,7 @@ class ToolServiceImplTest {
     @Test
     void thenItShouldReplaceTheInformationAndKeepTheInstitution() {
       BddLogger.given("an existing local tool of an institution accessible to the staff");
-      Institution institution = secondaryInstitution(primaryInstitution());
+      InstitutionReadModel institution = secondaryInstitution(primaryInstitution());
       Tool existing = existingTool(null, institution);
       administeredScope(institution, true);
       savingReturnsTheTool();
@@ -469,7 +412,7 @@ class ToolServiceImplTest {
       assertThat(tool.getInstitution()).contains(institution);
       assertThat(tool.getType()).isEqualTo(EToolType.LOCAL);
       verify(toolRepository).save(existing);
-      verifyNoInteractions(institutionRepository);
+      verify(institutionDirectory, never()).findAllById(any());
     }
 
     @Test
@@ -483,14 +426,14 @@ class ToolServiceImplTest {
           () -> service.updateLocalTool(existing.getId(), NAME, DESCRIPTION, URL));
 
       BddLogger.then("it should be refused, without checking the staff scope nor saving");
-      verifyNoInteractions(loggedInExternalUserService, externalUserAffiliationService);
+      verifyNoInteractions(institutionDirectory);
       verify(toolRepository, never()).save(any());
     }
 
     @Test
     void thenItShouldRefuseAToolOutsideTheStaffScope() {
       BddLogger.given("an existing tool of an institution the staff has no access to");
-      Institution institution = primaryInstitution();
+      InstitutionReadModel institution = primaryInstitution();
       Tool existing = existingTool(null, institution);
       administeredScope(institution, false);
 
@@ -515,7 +458,7 @@ class ToolServiceImplTest {
           () -> service.updateLocalTool(toolId, NAME, DESCRIPTION, URL));
 
       BddLogger.then("it should report the tool as not found, without checking the staff scope");
-      verifyNoInteractions(loggedInExternalUserService, externalUserAffiliationService);
+      verifyNoInteractions(institutionDirectory);
     }
   }
 
@@ -628,7 +571,7 @@ class ToolServiceImplTest {
     @Test
     void thenItShouldUploadTheBannerOfAToolWithinTheStaffScope() {
       BddLogger.given("an existing local tool of an institution accessible to the staff");
-      Institution institution = secondaryInstitution(primaryInstitution());
+      InstitutionReadModel institution = secondaryInstitution(primaryInstitution());
       Tool existing = existingTool(null, institution);
       administeredScope(institution, true);
       File uploaded = banner();
@@ -648,7 +591,7 @@ class ToolServiceImplTest {
     @Test
     void thenItShouldRefuseToUploadTheBannerOfAToolOutsideTheStaffScope() {
       BddLogger.given("an existing tool of an institution the staff has no access to");
-      Institution institution = primaryInstitution();
+      InstitutionReadModel institution = primaryInstitution();
       Tool existing = existingTool(null, institution);
       administeredScope(institution, false);
 
@@ -682,7 +625,7 @@ class ToolServiceImplTest {
     @Test
     void thenItShouldDeleteTheBannerOfAToolWithinTheStaffScope() {
       BddLogger.given("an existing regional tool with a banner, accessible to the staff");
-      Institution institution = primaryInstitution();
+      InstitutionReadModel institution = primaryInstitution();
       File banner = banner();
       Tool existing = existingTool(banner, institution);
       administeredScope(institution, true);
@@ -699,7 +642,7 @@ class ToolServiceImplTest {
     @Test
     void thenItShouldRefuseToDeleteTheBannerOfAToolOutsideTheStaffScope() {
       BddLogger.given("an existing tool with a banner, of an institution out of the staff scope");
-      Institution institution = primaryInstitution();
+      InstitutionReadModel institution = primaryInstitution();
       Tool existing = existingTool(banner(), institution);
       administeredScope(institution, false);
 
@@ -734,7 +677,7 @@ class ToolServiceImplTest {
       order.verify(toolRepository).removeAllFromDatabase(List.of(withBanner, withoutBanner));
       order.verify(fileResourceService).delete(banner.getId());
       verifyNoMoreInteractions(fileResourceService);
-      verifyNoInteractions(loggedInExternalUserService, externalUserAffiliationService);
+      verifyNoInteractions(institutionDirectory);
     }
 
     @Test
@@ -799,24 +742,22 @@ class ToolServiceImplTest {
     @Test
     void thenItShouldRemoveToolsWithinTheStaffScopeThenTheirBanners() {
       BddLogger.given("existing tools of two institutions of the staff scope, one with a banner");
-      Institution primary = primaryInstitution();
-      Institution secondary = secondaryInstitution(primary);
+      InstitutionReadModel primary = primaryInstitution();
+      InstitutionReadModel secondary = secondaryInstitution(primary);
       File banner = banner();
       Tool local = tool(banner, secondary);
       Tool regional = tool(null, primary);
       Tool otherLocal = tool(null, secondary);
       List<UUID> toolsIds = List.of(local.getId(), regional.getId(), otherLocal.getId());
       findingToolsReturns(toolsIds, local, regional, otherLocal);
-      administeredScope(List.of(secondary.getId(), primary.getId()), true);
+      administeredScope(List.of(secondary, primary), true);
 
       BddLogger.when("deleting them");
       service.deleteLocalTools(toolsIds);
 
       BddLogger.then("it should check the staff scope once, remove the tools, then the banner");
-      InOrder order = inOrder(institutionAdministratorService, toolRepository, fileResourceService);
-      order
-          .verify(institutionAdministratorService)
-          .requireAdministered(List.of(secondary.getId(), primary.getId()));
+      InOrder order = inOrder(institutionDirectory, toolRepository, fileResourceService);
+      order.verify(institutionDirectory).administeredInstitutions();
       order.verify(toolRepository).removeAllFromDatabase(List.of(local, regional, otherLocal));
       order.verify(fileResourceService).delete(banner.getId());
       verifyNoMoreInteractions(fileResourceService);
@@ -825,13 +766,13 @@ class ToolServiceImplTest {
     @Test
     void thenItShouldRefuseAllTheTools_whenOneIsOutsideTheStaffScope() {
       BddLogger.given("existing tools of which one belongs to an institution out of the scope");
-      Institution primary = primaryInstitution();
-      Institution other = primaryInstitution();
+      InstitutionReadModel primary = primaryInstitution();
+      InstitutionReadModel other = primaryInstitution();
       Tool withinScope = tool(banner(), primary);
       Tool outsideScope = tool(null, other);
       List<UUID> toolsIds = List.of(withinScope.getId(), outsideScope.getId());
       findingToolsReturns(toolsIds, withinScope, outsideScope);
-      administeredScope(List.of(primary.getId(), other.getId()), false);
+      administeredScope(List.of(primary, other), false);
 
       BddLogger.when("deleting them");
       assertThrows(UserNotAuthorizedException.class, () -> service.deleteLocalTools(toolsIds));
@@ -853,7 +794,7 @@ class ToolServiceImplTest {
       assertThrows(UserNotAuthorizedException.class, () -> service.deleteLocalTools(toolsIds));
 
       BddLogger.then("it should be refused, without checking the staff scope nor removing");
-      verifyNoInteractions(loggedInExternalUserService, externalUserAffiliationService);
+      verifyNoInteractions(institutionDirectory);
       verify(toolRepository, never()).removeAllFromDatabase(any());
     }
 
@@ -868,7 +809,7 @@ class ToolServiceImplTest {
       assertThrows(ToolNotFoundException.class, () -> service.deleteLocalTools(toolsIds));
 
       BddLogger.then("it should report a tool as not found, without checking nor removing");
-      verifyNoInteractions(loggedInExternalUserService, externalUserAffiliationService);
+      verifyNoInteractions(institutionDirectory);
       verify(toolRepository, never()).removeAllFromDatabase(any());
     }
   }
@@ -890,7 +831,7 @@ class ToolServiceImplTest {
 
       BddLogger.then("it should return that page, without resolving any staff scope");
       assertThat(result).isSameAs(page);
-      verifyNoInteractions(loggedInExternalUserService, externalUserAffiliationService);
+      verifyNoInteractions(institutionDirectory);
     }
   }
 
@@ -900,16 +841,14 @@ class ToolServiceImplTest {
     @Test
     void thenItShouldReturnTheToolsOfTheInstitutionsOfTheStaffScope() {
       BddLogger.given("a staff whose scope covers a primary institution and its secondary one");
-      Institution primary = primaryInstitution();
-      Institution secondary = secondaryInstitution(primary);
-      List<UUID> scope = List.of(primary.getId(), secondary.getId());
+      InstitutionReadModel primary = primaryInstitution();
+      InstitutionReadModel secondary = secondaryInstitution(primary);
+      List<InstitutionReadModel> scope = List.of(primary, secondary);
       PageCriteria pageCriteria = new PageCriteria(1, 5);
       PagedResult<Tool> page =
           new PagedResult<>(
               List.of(Tool.create(NAME, DESCRIPTION, URL, null, secondary)), new PageInfo(1, 5, 6));
-      when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(staff());
-      when(externalUserAffiliationService.staffAccessibleInstitutionIds(STAFF_EPPN))
-          .thenReturn(scope);
+      when(institutionDirectory.staffInstitutions()).thenReturn(scope);
       when(toolRepository.findAllOfInstitutions(scope, EToolType.LOCAL, pageCriteria))
           .thenReturn(page);
 
@@ -923,12 +862,10 @@ class ToolServiceImplTest {
     @Test
     void thenItShouldNotFilterOnTheType_whenNoneIsGiven() {
       BddLogger.given("a staff whose scope covers one institution");
-      List<UUID> scope = List.of(primaryInstitution().getId());
+      List<InstitutionReadModel> scope = List.of(primaryInstitution());
       PageCriteria pageCriteria = new PageCriteria(0, 8);
       PagedResult<Tool> page = new PagedResult<>(List.of(), new PageInfo(0, 8, 0));
-      when(loggedInExternalUserService.getLoggedInExternalUser()).thenReturn(staff());
-      when(externalUserAffiliationService.staffAccessibleInstitutionIds(STAFF_EPPN))
-          .thenReturn(scope);
+      when(institutionDirectory.staffInstitutions()).thenReturn(scope);
       when(toolRepository.findAllOfInstitutions(scope, null, pageCriteria)).thenReturn(page);
 
       BddLogger.when("listing the local tools without type");
@@ -952,7 +889,7 @@ class ToolServiceImplTest {
 
       BddLogger.then("it should return it, without resolving any staff scope");
       assertThat(result).isSameAs(existing);
-      verifyNoInteractions(loggedInExternalUserService, externalUserAffiliationService);
+      verifyNoInteractions(institutionDirectory);
     }
 
     @Test
@@ -986,7 +923,7 @@ class ToolServiceImplTest {
     @Test
     void thenItShouldReturnAToolWithinTheStaffScope() {
       BddLogger.given("an existing local tool of an institution of the staff scope");
-      Institution institution = secondaryInstitution(primaryInstitution());
+      InstitutionReadModel institution = secondaryInstitution(primaryInstitution());
       Tool existing = existingTool(null, institution);
       administeredScope(institution, true);
 
@@ -1000,7 +937,7 @@ class ToolServiceImplTest {
     @Test
     void thenItShouldRefuseAToolOutsideTheStaffScope() {
       BddLogger.given("an existing tool of an institution the staff has no access to");
-      Institution institution = primaryInstitution();
+      InstitutionReadModel institution = primaryInstitution();
       Tool existing = existingTool(null, institution);
       administeredScope(institution, false);
 
@@ -1019,7 +956,7 @@ class ToolServiceImplTest {
       assertThrows(UserNotAuthorizedException.class, () -> service.getLocalTool(existing.getId()));
 
       BddLogger.then("it should be refused, without checking the staff scope");
-      verifyNoInteractions(loggedInExternalUserService, externalUserAffiliationService);
+      verifyNoInteractions(institutionDirectory);
     }
   }
 
@@ -1029,9 +966,9 @@ class ToolServiceImplTest {
     @Test
     void thenItShouldReturnTheNationalToolsAndThoseOfTheLearnerInstitutions() {
       BddLogger.given("a learner of a secondary institution, whose scope includes its primary one");
-      Institution primary = primaryInstitution();
-      Institution secondary = secondaryInstitution(primary);
-      List<UUID> scope = List.of(secondary.getId(), primary.getId());
+      InstitutionReadModel primary = primaryInstitution();
+      InstitutionReadModel secondary = secondaryInstitution(primary);
+      List<InstitutionReadModel> scope = List.of(secondary, primary);
       learnerScopeIs(scope);
       PageCriteria pageCriteria = new PageCriteria(0, 8);
       PagedResult<Tool> page =
@@ -1054,7 +991,7 @@ class ToolServiceImplTest {
     @Test
     void thenItShouldFilterOnTheRequestedType() {
       BddLogger.given("a learner of a primary institution");
-      List<UUID> scope = List.of(primaryInstitution().getId());
+      List<InstitutionReadModel> scope = List.of(primaryInstitution());
       learnerScopeIs(scope);
       PageCriteria pageCriteria = new PageCriteria(2, 4);
       PagedResult<Tool> page = new PagedResult<>(List.of(), new PageInfo(2, 4, 0));
@@ -1082,16 +1019,16 @@ class ToolServiceImplTest {
 
       BddLogger.then("it should return it, every learner having access to the national tools");
       assertThat(result).isSameAs(existing);
-      verifyNoInteractions(loggedInExternalUserService, externalUserAffiliationService);
+      verifyNoInteractions(institutionDirectory);
     }
 
     @Test
     void thenItShouldReturnAToolOfAnInstitutionOfTheLearner() {
       BddLogger.given("an existing regional tool of the primary institution of the learner");
-      Institution primary = primaryInstitution();
-      Institution secondary = secondaryInstitution(primary);
+      InstitutionReadModel primary = primaryInstitution();
+      InstitutionReadModel secondary = secondaryInstitution(primary);
       Tool existing = existingTool(null, primary);
-      learnerScopeIs(List.of(secondary.getId(), primary.getId()));
+      learnerScopeIs(List.of(secondary, primary));
 
       BddLogger.when("getting it as that learner");
       Tool result = service.getAvailableTool(existing.getId());
@@ -1104,7 +1041,7 @@ class ToolServiceImplTest {
     void thenItShouldRefuseAToolOfAnotherInstitution() {
       BddLogger.given("an existing local tool of an institution the learner does not belong to");
       Tool existing = existingTool(null, secondaryInstitution(primaryInstitution()));
-      learnerScopeIs(List.of(UUID.randomUUID()));
+      learnerScopeIs(List.of(primaryInstitution()));
 
       BddLogger.when("getting it as that learner");
 

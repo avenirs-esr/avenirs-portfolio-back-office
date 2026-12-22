@@ -5,12 +5,12 @@ import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
-import fr.avenirsesr.portfolio.backoffice.shared.domain.model.Configuration;
-import fr.avenirsesr.portfolio.backoffice.shared.domain.model.EConfigurationScope;
-import fr.avenirsesr.portfolio.backoffice.shared.domain.port.input.service.ConfigurationTranslationService;
-import fr.avenirsesr.portfolio.backoffice.shared.domain.port.output.repository.ConfigurationRepository;
-import fr.avenirsesr.portfolio.backoffice.shared.domain.port.output.serializer.ConfigurationValueSerializer;
-import fr.avenirsesr.portfolio.backoffice.shared.infrastructure.adapter.serializer.JacksonConfigurationValueSerializer;
+import fr.avenirsesr.portfolio.backoffice.configuration.domain.model.Configuration;
+import fr.avenirsesr.portfolio.backoffice.configuration.domain.model.EConfigurationScope;
+import fr.avenirsesr.portfolio.backoffice.configuration.domain.port.input.service.ConfigurationTranslationService;
+import fr.avenirsesr.portfolio.backoffice.configuration.domain.port.output.repository.ConfigurationRepository;
+import fr.avenirsesr.portfolio.backoffice.configuration.domain.port.output.serializer.ConfigurationValueSerializer;
+import fr.avenirsesr.portfolio.backoffice.configuration.infrastructure.adapter.serializer.JacksonConfigurationValueSerializer;
 import fr.avenirsesr.portfolio.backoffice.websitecontent.domain.model.AlertConfiguration;
 import fr.avenirsesr.portfolio.backoffice.websitecontent.domain.model.BuildLifeProjectConfiguration;
 import fr.avenirsesr.portfolio.backoffice.websitecontent.domain.model.EWebsiteContentConfiguration;

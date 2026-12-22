@@ -158,8 +158,20 @@ public class InstitutionAdministratorServiceImpl implements InstitutionAdministr
 
   @Override
   public List<UUID> administeredInstitutionIds() {
-    UUID userId = loggedInExternalUserService.getLoggedInExternalUser().getId();
+    return administeredInstitutionIds(
+        loggedInExternalUserService.getLoggedInExternalUser().getId());
+  }
 
+  @Override
+  public List<UUID> administeredInstitutionIds(String eppn) {
+    return administeredInstitutionIds(
+        externalUserRepository
+            .findByEppn(eppn)
+            .orElseThrow(ExternalUserNotFoundException::new)
+            .getId());
+  }
+
+  private List<UUID> administeredInstitutionIds(UUID userId) {
     Set<UUID> accessibleIds =
         new LinkedHashSet<>(institutionAdministratorRepository.findInstitutionIdsByUser(userId));
 

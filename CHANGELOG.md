@@ -9,6 +9,13 @@ and [Conventional Commits](https://www.conventionalcommits.org/) standard.
 
 ## [Unreleased]
 
+- **Platform and directory apart**
+    - The settings and contents of the application (tools, terms of use, website contents,
+      configurations, files) no longer depend on the users, institutions and groups, except through
+      the `InstitutionDirectory` port. `ArchitectureTest` checks it. No change in the endpoints.
+    - `GET /back-office/internal/institutions`, `/back-office/internal/institutions/scope` and
+      `/back-office/internal/users/id`: for the other services only, absent from the OpenAPI specification and from the gateway.
+
 - **Demo data as CSV files**
     - The demo data is a dump of the database (`src/main/resources/dataset`) loaded into an empty
       database, instead of JSON files and seeders. Same data as before. `scripts/dataset.sh` checks,

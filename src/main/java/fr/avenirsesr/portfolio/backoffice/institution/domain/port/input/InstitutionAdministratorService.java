@@ -15,5 +15,7 @@ public interface InstitutionAdministratorService {
 
   List<UUID> administeredInstitutionIds();
 
+  List<UUID> administeredInstitutionIds(String eppn);
+
   void requireAdministered(List<UUID> institutionIds);
 }

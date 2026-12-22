@@ -1,8 +1,8 @@
 package fr.avenirsesr.portfolio.backoffice.websitecontent.infrastructure.service;
 
-import fr.avenirsesr.portfolio.backoffice.shared.domain.port.input.service.ConfigurationTranslationService;
-import fr.avenirsesr.portfolio.backoffice.shared.domain.port.output.repository.ConfigurationRepository;
-import fr.avenirsesr.portfolio.backoffice.shared.domain.port.output.serializer.ConfigurationValueSerializer;
+import fr.avenirsesr.portfolio.backoffice.configuration.domain.port.input.service.ConfigurationTranslationService;
+import fr.avenirsesr.portfolio.backoffice.configuration.domain.port.output.repository.ConfigurationRepository;
+import fr.avenirsesr.portfolio.backoffice.configuration.domain.port.output.serializer.ConfigurationValueSerializer;
 import fr.avenirsesr.portfolio.backoffice.websitecontent.domain.port.input.WebsiteContentConfigurationService;
 import fr.avenirsesr.portfolio.backoffice.websitecontent.domain.service.WebsiteContentConfigurationServiceImpl;
 import org.springframework.context.annotation.Bean;

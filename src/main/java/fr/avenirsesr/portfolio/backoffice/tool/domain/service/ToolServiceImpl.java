@@ -1,16 +1,11 @@
 package fr.avenirsesr.portfolio.backoffice.tool.domain.service;
 
-import fr.avenirsesr.portfolio.backoffice.externaluser.affiliation.domain.port.input.ExternalUserAffiliationService;
-import fr.avenirsesr.portfolio.backoffice.externaluser.domain.model.ExternalUser;
-import fr.avenirsesr.portfolio.backoffice.institution.domain.exception.InstitutionNotFoundException;
-import fr.avenirsesr.portfolio.backoffice.institution.domain.model.Institution;
-import fr.avenirsesr.portfolio.backoffice.institution.domain.port.input.InstitutionAdministratorService;
-import fr.avenirsesr.portfolio.backoffice.institution.domain.port.output.repository.InstitutionRepository;
-import fr.avenirsesr.portfolio.backoffice.shared.domain.port.input.service.LoggedInExternalUserService;
+import fr.avenirsesr.portfolio.backoffice.tool.domain.exception.ToolInstitutionNotFoundException;
 import fr.avenirsesr.portfolio.backoffice.tool.domain.exception.ToolNotFoundException;
 import fr.avenirsesr.portfolio.backoffice.tool.domain.model.EToolType;
 import fr.avenirsesr.portfolio.backoffice.tool.domain.model.Tool;
 import fr.avenirsesr.portfolio.backoffice.tool.domain.port.input.ToolService;
+import fr.avenirsesr.portfolio.backoffice.tool.domain.port.output.InstitutionDirectory;
 import fr.avenirsesr.portfolio.backoffice.tool.domain.port.output.repository.ToolRepository;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
@@ -19,11 +14,14 @@ import fr.avenirsesr.portfolio.common.file.domain.model.File;
 import fr.avenirsesr.portfolio.common.file.domain.model.FileContent;
 import fr.avenirsesr.portfolio.common.file.domain.model.enums.EFileType;
 import fr.avenirsesr.portfolio.common.file.domain.port.input.FileResourceService;
+import fr.avenirsesr.portfolio.common.institution.domain.data.InstitutionReadModel;
 import fr.avenirsesr.portfolio.common.security.domain.exception.UserNotAuthorizedException;
 import fr.avenirsesr.portfolio.common.validation.domain.utils.FieldValidationUtils;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -35,11 +33,8 @@ public class ToolServiceImpl implements ToolService {
   private static final int URL_MAX_LENGTH = 2048;
 
   private final ToolRepository toolRepository;
-  private final InstitutionRepository institutionRepository;
-  private final ExternalUserAffiliationService externalUserAffiliationService;
-  private final LoggedInExternalUserService loggedInExternalUserService;
+  private final InstitutionDirectory institutionDirectory;
   private final FileResourceService fileResourceService;
-  private final InstitutionAdministratorService institutionAdministratorService;
 
   @Override
   public Tool createNationalTool(String name, String description, String url) {
@@ -57,11 +52,11 @@ public class ToolServiceImpl implements ToolService {
     validateFields(name, description, url);
     FieldValidationUtils.requireNotNull("institutionId", institutionId);
 
-    Institution institution =
-        institutionRepository
-            .findById(institutionId)
-            .orElseThrow(InstitutionNotFoundException::new);
-    institutionAdministratorService.requireAdministered(List.of(institutionId));
+    InstitutionReadModel institution =
+        institutionDirectory.findAllById(List.of(institutionId)).stream()
+            .findFirst()
+            .orElseThrow(ToolInstitutionNotFoundException::new);
+    requireAdministered(List.of(institutionId));
 
     Tool tool =
         toolRepository.save(
@@ -129,10 +124,10 @@ public class ToolServiceImpl implements ToolService {
   @Override
   public void deleteLocalTools(List<UUID> toolsIds) {
     List<Tool> tools = findTools(toolsIds);
-    institutionAdministratorService.requireAdministered(
+    requireAdministered(
         tools.stream()
             .map(ToolServiceImpl::requireInstitution)
-            .map(Institution::getId)
+            .map(InstitutionReadModel::id)
             .distinct()
             .toList());
 
@@ -146,11 +141,8 @@ public class ToolServiceImpl implements ToolService {
 
   @Override
   public PagedResult<Tool> findLocalTools(EToolType type, PageCriteria pageCriteria) {
-    ExternalUser staff = loggedInExternalUserService.getLoggedInExternalUser();
-    List<UUID> institutionIds =
-        externalUserAffiliationService.staffAccessibleInstitutionIds(staff.getEppn());
-
-    return toolRepository.findAllOfInstitutions(institutionIds, type, pageCriteria);
+    return toolRepository.findAllOfInstitutions(
+        institutionDirectory.staffInstitutions(), type, pageCriteria);
   }
 
   @Override
@@ -166,7 +158,7 @@ public class ToolServiceImpl implements ToolService {
   @Override
   public PagedResult<Tool> findAvailableTools(EToolType type, PageCriteria pageCriteria) {
     return toolRepository.findAllNationalOrOfInstitutions(
-        learnerInstitutionIds(), type, pageCriteria);
+        institutionDirectory.learnerInstitutions(), type, pageCriteria);
   }
 
   @Override
@@ -177,19 +169,24 @@ public class ToolServiceImpl implements ToolService {
     return tool;
   }
 
-  private void requireLearnerAccess(Institution institution) {
-    if (!learnerInstitutionIds().contains(institution.getId())) {
+  private void requireLearnerAccess(InstitutionReadModel institution) {
+    if (!idsOf(institutionDirectory.learnerInstitutions()).contains(institution.id())) {
       log.warn(
-          "Tools of institution {} are not available to the logged-in learner",
-          institution.getId());
+          "Tools of institution {} are not available to the logged-in learner", institution.id());
       throw new UserNotAuthorizedException(
           "The tool must be national or belong to an institution of the learner");
     }
   }
 
-  private List<UUID> learnerInstitutionIds() {
-    ExternalUser learner = loggedInExternalUserService.getLoggedInExternalUser();
-    return externalUserAffiliationService.studentScope(learner.getEppn()).institutionIds();
+  private void requireAdministered(List<UUID> institutionIds) {
+    Set<UUID> administered = idsOf(institutionDirectory.administeredInstitutions());
+    if (administered.isEmpty() || !administered.containsAll(institutionIds)) {
+      throw new UserNotAuthorizedException();
+    }
+  }
+
+  private static Set<UUID> idsOf(List<InstitutionReadModel> institutions) {
+    return institutions.stream().map(InstitutionReadModel::id).collect(Collectors.toSet());
   }
 
   private void removeTools(List<Tool> tools) {
@@ -210,7 +207,7 @@ public class ToolServiceImpl implements ToolService {
 
   private Tool findLocalTool(UUID toolId) {
     Tool tool = findTool(toolId);
-    institutionAdministratorService.requireAdministered(List.of(requireInstitution(tool).getId()));
+    requireAdministered(List.of(requireInstitution(tool).id()));
     return tool;
   }
 
@@ -238,7 +235,7 @@ public class ToolServiceImpl implements ToolService {
     }
   }
 
-  private static Institution requireInstitution(Tool tool) {
+  private static InstitutionReadModel requireInstitution(Tool tool) {
     return tool.getInstitution()
         .orElseThrow(
             () -> {
